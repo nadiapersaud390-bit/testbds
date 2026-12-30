@@ -30,7 +30,7 @@ const auth = firebase.auth();
 // Update this string every time you deploy a new version.
 // The Firestore doc settings/app_version { v: "..." } must match.
 // When they differ, a reload banner appears for all logged-in users.
-const APP_VERSION = '2026-12-29-weekend-available-ids-r9';
+const APP_VERSION = '2026-12-29-weekend-day-counts-r10';
 
 // Dark theme only.
 document.documentElement.setAttribute('data-theme', 'dark');
@@ -2513,7 +2513,7 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 .ws-week-card{border:1px solid #2b3c59;border-radius:12px;background:#0d1729;overflow:hidden;}
 .ws-week-card:has(.ws-week-toggle[aria-expanded="true"]){border-color:#3b6493;}
 .ws-week-head{display:flex;align-items:center;gap:10px;padding:10px;background:#111d30;}
-.ws-week-toggle{width:100%;min-width:0;flex:1;display:grid;grid-template-columns:minmax(98px,0.7fr) minmax(190px,1.25fr) minmax(190px,1.25fr) minmax(135px,0.85fr) auto;gap:12px;align-items:center;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;padding:8px 10px;border-radius:8px;}
+.ws-week-toggle{width:100%;min-width:0;flex:1;display:grid;grid-template-columns:minmax(98px,0.65fr) minmax(190px,1.6fr) minmax(190px,1.6fr) auto;gap:12px;align-items:center;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;padding:8px 10px;border-radius:8px;}
 .ws-week-toggle:hover{background:#172840;}
 .ws-week-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .ws-week-name{font-size:1.04rem;font-weight:900;color:#e7f0ff;white-space:nowrap;}
@@ -2521,8 +2521,10 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 .ws-week-date-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;color:#8ca6c5;font-weight:800;}
 .ws-week-date-value{font-size:.86rem;font-weight:800;color:#dfe9f8;overflow-wrap:anywhere;}
 .ws-week-date.is-outside .ws-week-date-value{color:#8799b1;font-weight:600;font-size:.78rem;}
-.ws-week-summary{font-size:.75rem;line-height:1.35;color:#a8b9d0;}
-.ws-week-summary strong{display:block;font-size:.92rem;color:var(--accent2);margin-bottom:3px;white-space:nowrap;}
+.ws-week-summary{display:flex;align-items:baseline;gap:3px 10px;flex-wrap:wrap;font-size:.75rem;line-height:1.35;color:#a8b9d0;margin-top:3px;}
+.ws-week-summary strong{font-size:.92rem;color:var(--accent2);white-space:nowrap;}
+.ws-week-summary .ws-week-breakdown{white-space:normal;}
+.ws-week-filtered{font-size:.75rem;color:#8799b1;}
 .ws-week-arrow{font-size:1.05rem;color:var(--accent);transition:transform .14s ease;}
 .ws-week-toggle[aria-expanded="true"] .ws-week-arrow{transform:rotate(90deg);}
 .ws-week-days{display:grid;gap:12px;padding:12px;background:#0b1425;border-top:1px solid var(--border);}
@@ -2531,7 +2533,7 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 .ws-week-card .ws-date-head h3{color:#dce9fa;}
 .ws-week-pdf{flex-shrink:0;}
 @media(max-width:1050px){
- .ws-week-toggle{grid-template-columns:minmax(85px,0.65fr) minmax(135px,1fr) minmax(135px,1fr) minmax(100px,.7fr) auto;gap:8px;}
+ .ws-week-toggle{grid-template-columns:minmax(85px,0.65fr) minmax(135px,1.45fr) minmax(135px,1.45fr) auto;gap:8px;}
  .ws-week-name{font-size:.94rem;}.ws-week-date-value{font-size:.78rem;}
 }
 @media(max-width:760px){
@@ -2539,8 +2541,8 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
  .ws-week-toggle{width:100%;flex-basis:100%;grid-template-columns:1fr 1fr auto;gap:9px;padding:9px 7px;}
  .ws-week-name{grid-column:1/3;font-size:1rem;}.ws-week-arrow{grid-column:3;grid-row:1;}
  .ws-week-date:nth-child(2){grid-column:1;grid-row:2;}.ws-week-date:nth-child(3){grid-column:2;grid-row:2;}
- .ws-week-summary{grid-column:1/4;grid-row:3;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
- .ws-week-summary strong{margin-bottom:0;}.ws-week-pdf{margin-left:7px;}.ws-week-days{padding:8px;}
+ .ws-week-summary{gap:3px 7px;}
+ .ws-week-pdf{margin-left:7px;}.ws-week-days{padding:8px;}
 }
 
 /* Whole-month planning matrix */
@@ -16389,13 +16391,16 @@ function wsWeekends(month){
 function wsWeekDateText(date){
  return date?new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Outside selected month';
 }
-function wsWeekDateMarkup(day,date){
- return '<span class="ws-week-date'+(date?'':' is-outside')+'"><span class="ws-week-date-label">'+wsDayLabel(day)+'</span><span class="ws-week-date-value">'+wsEsc(wsWeekDateText(date))+'</span></span>';
+function wsWeekDateMarkup(day,date,records,dayFilter){
+ const shown=date&&(dayFilter==='ALL'||dayFilter===day);
+ const counts=shown?wsCounts(records.filter(r=>r.date===date)):null;
+ return '<span class="ws-week-date'+(date?'':' is-outside')+'" data-week-day="'+day+'"><span class="ws-week-date-label">'+wsDayLabel(day)+'</span><span class="ws-week-date-value">'+wsEsc(wsWeekDateText(date))+'</span>'+
+ (counts?'<span class="ws-week-summary"><strong>'+(counts.normal+counts.pinch)+' total</strong><span class="ws-week-breakdown">'+counts.normal+' regular · '+counts.pinch+' pinch</span></span>':date?'<span class="ws-week-filtered">Hidden by day filter</span>':'')+'</span>';
 }
-function wsWeekHeaderMarkup(week,counts,open){
+function wsWeekHeaderMarkup(week,records,open,dayFilter){
  return '<button type="button" class="ws-week-toggle" data-ws-toggle="'+week.key+'" aria-expanded="'+String(open)+'" aria-controls="ws-week-panel-'+week.key+'">'+
- '<span class="ws-week-name">Weekend '+week.number+'</span>'+wsWeekDateMarkup('SAT',week.saturday)+wsWeekDateMarkup('SUN',week.sunday)+
- '<span class="ws-week-summary"><strong>'+(counts.normal+counts.pinch)+' total</strong>'+counts.normal+' regular · '+counts.pinch+' pinch</span><span class="ws-week-arrow" aria-hidden="true">▸</span></button>';
+ '<span class="ws-week-name">Weekend '+week.number+'</span>'+wsWeekDateMarkup('SAT',week.saturday,records,dayFilter)+wsWeekDateMarkup('SUN',week.sunday,records,dayFilter)+
+ '<span class="ws-week-arrow" aria-hidden="true">▸</span></button>';
 }
 function wsToggleWeekend(key){
  if(!wsWeekends(wsMonth).some(w=>w.key===key))return;
@@ -16582,8 +16587,8 @@ function wsRender(){
  const weekends=wsWeekends(wsMonth);
  const visible=weekends.filter(w=>w.dates.some(date=>df==='ALL'||wsDay(date)===df));
  root.innerHTML='<div class="ws-week-list-head"><h3>'+wsEsc(wsMonthLabel(wsMonth))+' · '+weekends.length+' weekend'+(weekends.length===1?'':'s')+'</h3><div class="ws-week-controls"><button type="button" class="ws-btn" onclick="wsSetAllWeekends(true)">Expand all</button><button type="button" class="ws-btn" onclick="wsSetAllWeekends(false)">Collapse all</button></div></div><div class="ws-week-list">'+visible.map(week=>{
-  const dates=week.dates.filter(date=>df==='ALL'||wsDay(date)===df),group=records.filter(r=>dates.includes(r.date)&&teams.includes(r.team)),counts=wsCounts(group),open=wsExpandedWeekends.has(week.key);
-  return '<article class="ws-week-card"><div class="ws-week-head">'+wsWeekHeaderMarkup(week,counts,open)+'<button type="button" class="ws-btn ws-week-pdf" data-ws-export="'+tf+'" data-ws-weekend="'+week.key+'" aria-label="Export Weekend '+week.number+' PDF">Weekend PDF</button></div><div id="ws-week-panel-'+week.key+'" class="ws-week-days"'+(open?'':' hidden')+'>'+dates.map(date=>{
+  const dates=week.dates.filter(date=>df==='ALL'||wsDay(date)===df),group=records.filter(r=>dates.includes(r.date)&&teams.includes(r.team)),open=wsExpandedWeekends.has(week.key);
+  return '<article class="ws-week-card"><div class="ws-week-head">'+wsWeekHeaderMarkup(week,group,open,df)+'<button type="button" class="ws-btn ws-week-pdf" data-ws-export="'+tf+'" data-ws-weekend="'+week.key+'" aria-label="Export Weekend '+week.number+' PDF">Weekend PDF</button></div><div id="ws-week-panel-'+week.key+'" class="ws-week-days"'+(open?'':' hidden')+'>'+dates.map(date=>{
    const c=wsCounts(group.filter(g=>g.date===date));return '<article class="ws-date-block"><div class="ws-date-head"><div><h3>'+wsEsc(wsDateLabel(date))+'</h3><p class="ws-muted">'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</p></div><button type="button" class="ws-btn" data-ws-export="'+tf+'" data-ws-date="'+date+'">Date PDF</button></div>'+wsAvailableIdMarkup(date)+'<div class="ws-team-grid">'+teams.map(team=>wsTeamMarkup(date,team)).join('')+'</div></article>';
   }).join('')+'</div></article>';
  }).join('')+'</div>';
