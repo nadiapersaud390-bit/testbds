@@ -2661,6 +2661,24 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 .ws-plan-header h3{font-size:1.3rem;margin-bottom:4px;}
 .ws-plan-stats{display:flex;flex-wrap:wrap;gap:8px 20px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#0b1527;font-size:.8rem;color:#b9c7db;}
 .ws-plan-stats strong{color:var(--accent2);font-size:1.05rem;}
+
+/* Compact independent day summaries for the month and monthly draft. */
+.ws-day-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.ws-day-summary{padding:11px 12px;border:1px solid #2b3c59;border-radius:12px;background:var(--surface);}
+.ws-day-summary h3,.ws-plan-day-stats h4{color:var(--accent2);font-size:.87rem;line-height:1.3;margin:0 0 8px;font-weight:800;}
+.ws-day-summary .ws-summary{gap:6px;}
+.ws-day-summary .ws-kpi{padding:10px 9px;border-radius:8px;min-width:0;background:#101a2a;}
+.ws-day-summary .ws-kpi strong{font-size:1.5rem;}
+.ws-day-summary .ws-kpi span{display:block;font-size:.72rem;line-height:1.3;}
+.ws-day-summary .ws-unique{margin-top:8px;}
+.ws-plan-day-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 9px;align-items:start;}
+.ws-plan-day-stats h4{grid-column:1/-1;margin:0 0 2px;}
+.ws-plan-day-stats span{font-size:.73rem;}
+.ws-plan-day-stats strong{display:block;font-variant-numeric:tabular-nums;}
+.ws-plan-day-stats span:nth-of-type(2) strong{color:var(--green);}
+.ws-plan-day-stats span:nth-of-type(3) strong{color:var(--gold);}
+@media(max-width:800px){.ws-day-summary-grid{grid-template-columns:1fr;}.ws-day-summary .ws-kpi{padding:8px;}}
+
 .ws-plan-group{margin-top:12px;border:1px solid #283a58;border-radius:12px;background:#0b1425;padding:14px;display:grid;gap:12px;}
 .ws-plan-group h4{font-size:1.04rem;color:var(--accent2);}
 .ws-plan-group-head,.ws-plan-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -3513,13 +3531,27 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
           <label>Weekend day<select id="ws-day-filter" onchange="wsRender()"><option value="ALL">Saturday &amp; Sunday</option><option value="SAT">Saturday</option><option value="SUN">Sunday</option></select></label>
         </div>
         <section aria-label="Monthly staffing totals">
-          <div class="ws-summary">
-            <div class="ws-kpi"><strong id="ws-total">—</strong><span>Total commitments</span></div>
-            <div class="ws-kpi"><strong id="ws-normal-count">—</strong><span>Regular agents</span></div>
-            <div class="ws-kpi"><strong id="ws-pinch-count">—</strong><span>Pinch hitters</span></div>
+          <div class="ws-day-summary-grid">
+            <section class="ws-day-summary" aria-labelledby="ws-sat-heading">
+              <h3 id="ws-sat-heading">Saturday</h3>
+              <div class="ws-summary">
+                <div class="ws-kpi"><strong id="ws-sat-total">—</strong><span>Total commitments</span></div>
+                <div class="ws-kpi"><strong id="ws-sat-normal-count">—</strong><span>Regular agents</span></div>
+                <div class="ws-kpi"><strong id="ws-sat-pinch-count">—</strong><span>Pinch hitters</span></div>
+              </div>
+              <p class="ws-unique" id="ws-sat-unique"></p>
+            </section>
+            <section class="ws-day-summary" aria-labelledby="ws-sun-heading">
+              <h3 id="ws-sun-heading">Sunday</h3>
+              <div class="ws-summary">
+                <div class="ws-kpi"><strong id="ws-sun-total">—</strong><span>Total commitments</span></div>
+                <div class="ws-kpi"><strong id="ws-sun-normal-count">—</strong><span>Regular agents</span></div>
+                <div class="ws-kpi"><strong id="ws-sun-pinch-count">—</strong><span>Pinch hitters</span></div>
+              </div>
+              <p class="ws-unique" id="ws-sun-unique"></p>
+            </section>
           </div>
-          <p class="ws-scope" id="ws-scope">Entire selected month · both teams · both days</p>
-          <p class="ws-unique" id="ws-unique"></p>
+          <p class="ws-scope" id="ws-scope">Entire selected month · both teams</p>
         </section>
         <details id="ws-defaults" class="ws-defaults">
           <summary>⚙ Default schedule times</summary>
@@ -3581,10 +3613,19 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
           <button type="button" class="ws-btn" onclick="wsPlanClose()" aria-label="Close monthly planner">✕</button>
         </div>
         <p class="ws-muted">Add regular agents or pinch hitters once, then tick the dates they will work. Only dates when their BDS ID is available are selected by default. You can change the available dates before saving.</p>
-        <div class="ws-plan-stats" aria-label="Draft monthly commitments">
-          <span><strong id="ws-plan-total">0</strong> total commitments</span>
-          <span><strong id="ws-plan-normal-count">0</strong> regular agents</span>
-          <span><strong id="ws-plan-pinch-count">0</strong> pinch hitters</span>
+        <div class="ws-day-summary-grid" aria-label="Draft monthly commitments by day">
+          <section class="ws-plan-stats ws-plan-day-stats" aria-label="Saturday draft commitments">
+            <h4>Saturday</h4>
+            <span><strong id="ws-plan-sat-total">0</strong> total commitments</span>
+            <span><strong id="ws-plan-sat-normal-count">0</strong> regular agents</span>
+            <span><strong id="ws-plan-sat-pinch-count">0</strong> pinch hitters</span>
+          </section>
+          <section class="ws-plan-stats ws-plan-day-stats" aria-label="Sunday draft commitments">
+            <h4>Sunday</h4>
+            <span><strong id="ws-plan-sun-total">0</strong> total commitments</span>
+            <span><strong id="ws-plan-sun-normal-count">0</strong> regular agents</span>
+            <span><strong id="ws-plan-sun-pinch-count">0</strong> pinch hitters</span>
+          </section>
         </div>
         <div id="ws-plan-status" class="ws-status" role="status" aria-live="polite">Draft only. Nothing is saved until you save the full month.</div>
         <div id="ws-plan-groups"></div>
@@ -16615,6 +16656,15 @@ function wsRows(data,kind){
 }
 function wsDoc(date,team){return wsDocs.get(wsKey(date,team))||{normal:[],pinch:[]};}
 function wsCounts(items){return items.reduce((a,d)=>{a.normal+=d.normal.filter(wsWorking).length;a.pinch+=d.pinch.filter(wsWorking).length;return a;},{normal:0,pinch:0});}
+// All monthly totals remain separate by day; each active commitment counts on
+// its own scheduled date. Never sum Saturdays and Sundays for display.
+function wsCountsByDay(records){
+ return Object.fromEntries(WS_DAYS.map(day=>[day,wsCounts(records.filter(r=>wsDay(r.date)===day))]));
+}
+function wsShowDayCounts(prefix,day,counts,ready=true){
+ const base=prefix+'-'+day.toLowerCase();
+ for(const [key,n] of [['total',counts.normal+counts.pinch],['normal-count',counts.normal],['pinch-count',counts.pinch]])wsEl(base+'-'+key).textContent=ready?String(n):'—';
+}
 function wsNameKey(name){return String(name||'').trim().replace(/\s+/g,' ').toLocaleLowerCase();}
 function wsRecords(team='ALL',date=''){
  const res=[];
@@ -16659,8 +16709,7 @@ function wsStop(clear=false){
  wsAgentBackfillBusy=false;wsAgentBackfillStatus("Agent boards: waiting for the monthly schedule.");
  if(clear){wsExpandedTeams.clear();wsMonth='';wsSessionKey='';wsEl('ws-month').value='';wsEl('ws-team-filter').value='ALL';wsEl('ws-day-filter').value='ALL';wsEl('ws-defaults').open=false;wsEl('ws-export-team').value='ALL';wsEl('ws-export-period').dataset.month='';wsEl('ws-export-period').value='ALL';}
  wsEl('ws-lists').innerHTML='';wsEl('ws-default-status').textContent='';
- for(const id of ['ws-total','ws-normal-count','ws-pinch-count'])wsEl(id).textContent='—';
- wsEl('ws-unique').textContent='';
+ for(const day of WS_DAYS){wsShowDayCounts('ws',day,{normal:0,pinch:0},false);wsEl('ws-'+day.toLowerCase()+'-unique').textContent='';}
 }
 function wsCheckAccess(){if(!wsVisible()&&(wsUnsub||wsDefaultsUnsub||wsEditor||wsPlan))wsStop();}
 // Open the planning month that contains the next upcoming weekend work date,
@@ -16810,11 +16859,14 @@ function wsUpdateButtons(){
 function wsRender(){
  if(!wsVisible())return;
  wsRenderExportOptions();wsOpsRender();
- const root=wsEl('ws-lists'),records=wsRecords(),tot=wsCounts(records);
- for(const [id,n] of [['ws-total',tot.normal+tot.pinch],['ws-normal-count',tot.normal],['ws-pinch-count',tot.pinch]])wsEl(id).textContent=wsDataReady?String(n):'—';
- wsEl('ws-scope').textContent=wsMonthLabel(wsMonth)+' · both teams · all weekend dates. Active scheduled coverage per day · absent and cancelled workers excluded.';
- const uniqAgent=new Set(records.flatMap(d=>d.normal.filter(wsWorking).map(r=>r.agentId))),uniqPinch=new Set(records.flatMap(d=>d.pinch.filter(wsWorking).map(r=>wsNameKey(r.pinchName))));
- wsEl('ws-unique').textContent=wsDataReady?'Unique regular agents: '+uniqAgent.size+' · Unique pinch hitter names: '+uniqPinch.size:'';
+ const root=wsEl('ws-lists'),records=wsRecords(),totals=wsCountsByDay(records);
+ for(const day of WS_DAYS){
+  wsShowDayCounts('ws',day,totals[day],wsDataReady);
+  const dayRecords=records.filter(r=>wsDay(r.date)===day);
+  const uniqAgent=new Set(dayRecords.flatMap(d=>d.normal.filter(wsWorking).map(r=>r.agentId))),uniqPinch=new Set(dayRecords.flatMap(d=>d.pinch.filter(wsWorking).map(r=>wsNameKey(r.pinchName))));
+  wsEl('ws-'+day.toLowerCase()+'-unique').textContent=wsDataReady?'Unique regular agents: '+uniqAgent.size+' · Unique pinch hitters: '+uniqPinch.size:'';
+ }
+ wsEl('ws-scope').textContent=wsMonthLabel(wsMonth)+' · both teams · entire month. Each active commitment counts on its scheduled date; absent and cancelled workers excluded.';
  if(!wsDataReady){root.innerHTML='<div class="ws-empty">'+(wsError?'Unable to load the saved schedule.':'Loading saved commitments…')+'</div>';wsUpdateButtons();return;}
  const tf=wsEl('ws-team-filter').value,df=wsEl('ws-day-filter').value;
  const teams=WS_TEAMS.filter(t=>tf==='ALL'||tf===t);
@@ -17065,7 +17117,7 @@ function wsBuildPdf(records,month,scopeLabel){
  records=records.map(r=>({...r,normal:r.normal.filter(wsWorking),pinch:r.pinch.filter(wsWorking)}));
  const W=595,H=842,M=36,WIDTH=W-M*2,contentBottom=785;
  const pages=[];let p=[],y=0,currentTeam='';
- const totals=wsCounts(records);
+ const totals=wsCountsByDay(records),exportDays=WS_DAYS.filter(day=>records.some(r=>wsDay(r.date)===day));
  const color=(r,g,b)=>[r,g,b].join(' ');
  const navy=color(.055,.13,.25),blue=color(.10,.28,.47),muted=color(.30,.37,.45),rule=color(.82,.86,.90),ink=color(.10,.15,.22),pale=color(.935,.96,.985);
  const num=n=>Number(n.toFixed(2));
@@ -17077,10 +17129,11 @@ function wsBuildPdf(records,month,scopeLabel){
  function nextPage(team){
   if(p.length)pages.push(p);
   p=[];currentTeam=team;
-  rect(0,0,W,98,navy);text('BDS CR  |  WEEKEND COMMITMENTS',M,23,19,true,'1 1 1');
+  const headerHeight=98+16*Math.max(0,exportDays.length-1);
+  rect(0,0,W,headerHeight,navy);text('BDS CR  |  WEEKEND COMMITMENTS',M,23,19,true,'1 1 1');
   text(wsMonthLabel(month)+'  /  '+scopeLabel,M,51,11,false,'0.85 0.91 0.98');
-  text('Total: '+(totals.normal+totals.pinch)+'    Regular agents: '+totals.normal+'    Pinch hitters: '+totals.pinch,M,70,11,true,'1 1 1');
-  y=116;text(wsTeamLabel(team),M,y,17,true,blue);y+=26;
+  exportDays.forEach((day,i)=>{const c=totals[day];text(wsDayLabel(day)+': '+(c.normal+c.pinch)+' total   |   '+c.normal+' regular   |   '+c.pinch+' pinch hitters',M,70+i*16,11,true,'1 1 1');});
+  y=headerHeight+18;text(wsTeamLabel(team),M,y,17,true,blue);y+=26;
  }
  function ensure(height,repeat){if(y+height>contentBottom){nextPage(currentTeam);if(repeat)repeat();}}
  function sectionTitle(r,continued=false){
@@ -17114,8 +17167,8 @@ function wsBuildPdf(records,month,scopeLabel){
   const teamRecords=records.filter(r=>r.team===team);
   if(!teamRecords.length)continue;
   nextPage(team);
-  const c=wsCounts(teamRecords);
-  text('Team commitments: '+(c.normal+c.pinch)+'   |   '+c.normal+' regular   |   '+c.pinch+' pinch hitters',M,y,10,false,muted);y+=23;
+  const teamCounts=wsCountsByDay(teamRecords);
+  for(const day of exportDays.filter(d=>teamRecords.some(r=>wsDay(r.date)===d))){const c=teamCounts[day];text(wsDayLabel(day)+' team commitments: '+(c.normal+c.pinch)+' total   |   '+c.normal+' regular   |   '+c.pinch+' pinch hitters',M,y,10,false,muted);y+=15;}y+=8;
   for(const week of wsWeekends(month)){
    const days=teamRecords.filter(r=>week.dates.includes(r.date)).sort((a,b)=>a.date.localeCompare(b.date));if(!days.length)continue;
    const dates=days.map(r=>wsWeekDateText(r.date)).join(' / ');
@@ -17215,17 +17268,15 @@ function wsPlanFind(planId){
  return null;
 }
 function wsPlanCounts(){
- const counts={normal:0,pinch:0};
+ const counts={SAT:{normal:0,pinch:0},SUN:{normal:0,pinch:0}};
  if(wsPlan)for(const team of WS_TEAMS)for(const day of WS_DAYS)for(const kind of WS_KINDS){
-  for(const row of wsPlan.groups[wsPlanKey(team,day,kind)])counts[kind]+=[...row.dates].filter(d=>!['absent','cancelled'].includes(wsPlanAttendance(row,d,team,kind))).length;
+  for(const row of wsPlan.groups[wsPlanKey(team,day,kind)])counts[day][kind]+=[...row.dates].filter(d=>!['absent','cancelled'].includes(wsPlanAttendance(row,d,team,kind))).length;
  }
  return counts;
 }
 function wsPlanUpdateCounts(){
  const counts=wsPlanCounts();
- wsEl('ws-plan-total').textContent=String(counts.normal+counts.pinch);
- wsEl('ws-plan-normal-count').textContent=String(counts.normal);
- wsEl('ws-plan-pinch-count').textContent=String(counts.pinch);
+ for(const day of WS_DAYS)wsShowDayCounts('ws-plan',day,counts[day]);
 }
 function wsPlanUpdateButtons(){
  const open=wsEl('ws-plan-open');if(open)open.disabled=!wsCanEdit()||!rosterLoaded;
@@ -17355,7 +17406,7 @@ async function wsPlanSave(){
  try{changes=wsPlanBuild();}catch(e){wsPlanStatus(e.message||String(e),'error');return;}
  if(!changes.length){wsPlan.dirty=false;wsPlanUpdateButtons();wsPlanStatus('No changes to save.');return;}
  const count=wsPlanCounts(),removed=changes.reduce((n,c)=>n+WS_KINDS.reduce((m,k)=>m+c.prior[k].filter(old=>!c.doc[k].some(row=>row.rowId===old.rowId)).length,0),0);
- if(!confirm('Save the full '+wsMonthLabel(wsMonth)+' schedule for both teams? '+(count.normal+count.pinch)+' total commitments in this draft.'+(removed?' This will remove '+removed+' previously saved commitment(s).':'')))return;
+ if(!confirm('Save the full '+wsMonthLabel(wsMonth)+' schedule for both teams? Saturday: '+(count.SAT.normal+count.SAT.pinch)+' commitments. Sunday: '+(count.SUN.normal+count.SUN.pinch)+' commitments.'+(removed?' This will remove '+removed+' previously saved commitment(s).':'')))return;
  const gen=wsGeneration,user={...currentUser},month=wsMonth;
  let saved=false;
  wsSetBusy(true);wsPlanUpdateButtons();wsPlanStatus('Saving the entire month to Firebase…');
