@@ -30,7 +30,7 @@ const auth = firebase.auth();
 // Update this string every time you deploy a new version.
 // The Firestore doc settings/app_version { v: "..." } must match.
 // When they differ, a reload banner appears for all logged-in users.
-const APP_VERSION = '2026-12-30-weekend-compact-confirm-r14';
+const APP_VERSION = '2026-12-30-weekend-team-collapse-r15';
 
 // Dark theme only.
 document.documentElement.setAttribute('data-theme', 'dark');
@@ -2576,6 +2576,22 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 #agent-weekend-retry{font-size:.72rem;min-height:26px;padding:3px 8px;margin-top:5px}
 #agent-weekend-retry[hidden]{display:none}
 @media(max-width:760px){#admin-weekend .ws-team{padding:7px}#admin-weekend .ws-date-block{padding:8px}#agent-weekend-widget{padding:9px 11px;gap:8px}#agent-weekend-dates{flex-basis:100%;min-width:0}#agent-weekend-dates .agent-weekend-date{flex:1 1 240px;min-width:0}#agent-weekend-note{max-width:none}}
+
+/* Independent team disclosure controls */
+#admin-weekend .ws-week-team-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;padding:0 2px}
+#admin-weekend .ws-team-controls-label{font-size:.72rem;color:#a4b7cf;font-weight:600;margin-right:3px}
+#admin-weekend .ws-week-team-btn{font-size:.72rem;padding:5px 8px;min-height:27px;line-height:1.15}
+#admin-weekend .ws-team .ws-team-toggle{display:flex;align-items:center;justify-content:flex-start;width:100%;text-align:left;gap:8px 13px;flex-wrap:wrap;border:0;background:transparent;color:#e2e8f0;font:inherit;padding:3px 2px;cursor:pointer;border-radius:5px;min-height:28px}
+#admin-weekend .ws-team-toggle:hover{background:#1b2b4280}
+#admin-weekend .ws-team-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#admin-weekend .ws-team-title{font-size:.95rem;font-weight:800;display:inline-flex;align-items:center;gap:8px;margin-right:auto;white-space:nowrap}
+#admin-weekend .ws-team-toggle small{font-size:.73rem;color:var(--accent2);font-weight:800}
+#admin-weekend .ws-team-chevron{width:9px;height:9px;border-right:2px solid #97bce8;border-bottom:2px solid #97bce8;transform:rotate(45deg);transition:transform .15s ease;margin-right:2px;margin-bottom:4px;flex-shrink:0}
+#admin-weekend .ws-team-toggle[aria-expanded="false"] .ws-team-chevron{transform:rotate(-45deg);margin-bottom:0}
+#admin-weekend .ws-team-body[hidden]{display:none!important}
+#admin-weekend .ws-team-body{padding-top:2px}
+@media(max-width:760px){#admin-weekend .ws-week-team-controls{justify-content:flex-start}#admin-weekend .ws-team-toggle{gap:6px 9px}#admin-weekend .ws-team-toggle small{font-size:.68rem}#admin-weekend .ws-team-title{font-size:.88rem}}
+@media(prefers-reduced-motion:reduce){#admin-weekend .ws-team-chevron{transition:none}}
 
 /* Numbered, compact weekend list: one card per calendar weekend. */
 .ws-week-list-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:3px 0 12px;}
@@ -16487,6 +16503,44 @@ function wsWeekHeaderMarkup(week,records,open,dayFilter){
  '<span class="ws-week-name">Weekend '+week.number+'</span>'+wsWeekDateMarkup('SAT',week.saturday,records,dayFilter)+wsWeekDateMarkup('SUN',week.sunday,records,dayFilter)+
  '<span class="ws-week-arrow" aria-hidden="true">▸</span></button>';
 }
+// Independent presentation-only collapse state. Keep it across live Firebase
+// snapshots and refreshes, and clear it when the administrator signs out.
+const wsCollapsedTeams=new Set();
+function wsTeamBodyId(date,team){return 'ws-team-body-'+date+'-'+team;}
+function wsTeamToggleId(date,team){return 'ws-team-toggle-'+date+'-'+team;}
+function wsTeamIsCollapsed(date,team){return wsCollapsedTeams.has(wsKey(date,team));}
+function wsWeekTeamButtonId(key,team){return 'ws-week-team-'+key+'-'+team;}
+function wsWeekTeamIsCollapsed(week,team){return week.dates.length>0&&week.dates.every(date=>wsTeamIsCollapsed(date,team));}
+function wsWeekTeamButtonText(week,team){return (wsWeekTeamIsCollapsed(week,team)?'Expand ':'Collapse ')+wsTeamLabel(team);}
+function wsWeekTeamControls(week,teams,visibleDates){
+ return '<div class="ws-week-team-controls" role="group" aria-label="Team visibility for Weekend '+week.number+'"><span class="ws-team-controls-label">'+(week.dates.length===2?'Both days':'Team visibility')+'</span>'+teams.map(team=>'<button class="ws-btn ws-week-team-btn" type="button" id="'+wsWeekTeamButtonId(week.key,team)+'" data-ws-week-team="'+team+'" data-ws-week-key="'+week.key+'" aria-controls="'+visibleDates.map(date=>wsTeamBodyId(date,team)).join(' ')+'">'+wsWeekTeamButtonText(week,team)+'</button>').join('')+'</div>';
+}
+function wsSetTeamCollapsed(date,team,collapsed){
+ const key=wsKey(date,team);
+ if(collapsed)wsCollapsedTeams.add(key);else wsCollapsedTeams.delete(key);
+ const panel=wsEl(wsTeamBodyId(date,team)),button=wsEl(wsTeamToggleId(date,team));
+ if(panel)panel.hidden=collapsed;
+ if(button)button.setAttribute('aria-expanded',String(!collapsed));
+}
+function wsUpdateWeekTeamButton(week,team){
+ const button=wsEl(wsWeekTeamButtonId(week.key,team));
+ if(button)button.textContent=wsWeekTeamButtonText(week,team);
+}
+function wsToggleTeam(date,team){
+ if(!wsVisible()||!WS_TEAMS.includes(team)||!wsDates(wsMonth).includes(date))return;
+ wsSetTeamCollapsed(date,team,!wsTeamIsCollapsed(date,team));
+ const week=wsWeekends(wsMonth).find(w=>w.dates.includes(date));
+ if(week)wsUpdateWeekTeamButton(week,team);
+}
+function wsToggleWeekendTeam(key,team){
+ if(!wsVisible()||!WS_TEAMS.includes(team))return;
+ const week=wsWeekends(wsMonth).find(w=>w.key===key);
+ if(!week)return;
+ const collapsed=!wsWeekTeamIsCollapsed(week,team);
+ for(const date of week.dates)wsSetTeamCollapsed(date,team,collapsed);
+ wsUpdateWeekTeamButton(week,team);
+}
+
 function wsToggleWeekend(key){
  if(!wsWeekends(wsMonth).some(w=>w.key===key))return;
  const open=!wsExpandedWeekends.has(key);
@@ -16564,7 +16618,7 @@ function wsStop(clear=false){
  wsExpandedWeekends.clear();
  wsPhStop(clear);wsOpsStop();
  wsAgentBackfillBusy=false;wsAgentBackfillStatus("Agent boards: waiting for the monthly schedule.");
- if(clear){wsMonth='';wsSessionKey='';wsEl('ws-month').value='';wsEl('ws-team-filter').value='ALL';wsEl('ws-day-filter').value='ALL';wsEl('ws-defaults').open=false;wsEl('ws-export-team').value='ALL';wsEl('ws-export-period').dataset.month='';wsEl('ws-export-period').value='ALL';}
+ if(clear){wsCollapsedTeams.clear();wsMonth='';wsSessionKey='';wsEl('ws-month').value='';wsEl('ws-team-filter').value='ALL';wsEl('ws-day-filter').value='ALL';wsEl('ws-defaults').open=false;wsEl('ws-export-team').value='ALL';wsEl('ws-export-period').dataset.month='';wsEl('ws-export-period').value='ALL';}
  wsEl('ws-lists').innerHTML='';wsEl('ws-default-status').textContent='';
  for(const id of ['ws-total','ws-normal-count','ws-pinch-count'])wsEl(id).textContent='—';
  wsEl('ws-unique').textContent='';
@@ -16729,7 +16783,7 @@ function wsRender(){
  const visible=weekends.filter(w=>w.dates.some(date=>df==='ALL'||wsDay(date)===df));
  root.innerHTML='<div class="ws-week-list-head"><h3>'+wsEsc(wsMonthLabel(wsMonth))+' · '+weekends.length+' weekend'+(weekends.length===1?'':'s')+'</h3><div class="ws-week-controls"><button type="button" class="ws-btn" onclick="wsSetAllWeekends(true)">Expand all</button><button type="button" class="ws-btn" onclick="wsSetAllWeekends(false)">Collapse all</button></div></div><div class="ws-week-list">'+visible.map(week=>{
   const dates=week.dates.filter(date=>df==='ALL'||wsDay(date)===df),group=records.filter(r=>dates.includes(r.date)&&teams.includes(r.team)),open=wsExpandedWeekends.has(week.key);
-  return '<article class="ws-week-card"><div class="ws-week-head">'+wsWeekHeaderMarkup(week,group,open,df)+'<button type="button" class="ws-btn ws-week-pdf" data-ws-export="'+tf+'" data-ws-weekend="'+week.key+'" aria-label="Export Weekend '+week.number+' PDF">Weekend PDF</button></div><div id="ws-week-panel-'+week.key+'" class="ws-week-days"'+(open?'':' hidden')+'>'+dates.map(date=>{
+  return '<article class="ws-week-card"><div class="ws-week-head">'+wsWeekHeaderMarkup(week,group,open,df)+'<button type="button" class="ws-btn ws-week-pdf" data-ws-export="'+tf+'" data-ws-weekend="'+week.key+'" aria-label="Export Weekend '+week.number+' PDF">Weekend PDF</button></div><div id="ws-week-panel-'+week.key+'" class="ws-week-days"'+(open?'':' hidden')+'>'+wsWeekTeamControls(week,teams,dates)+dates.map(date=>{
    const c=wsCounts(group.filter(g=>g.date===date));return '<article class="ws-date-block"><div class="ws-date-head"><div><h3>'+wsEsc(wsDateLabel(date))+'</h3><p class="ws-muted">'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</p></div><button type="button" class="ws-btn" data-ws-export="'+tf+'" data-ws-date="'+date+'">Date PDF</button></div>'+wsAvailableIdMarkup(date)+'<div class="ws-team-grid">'+teams.map(team=>wsTeamMarkup(date,team)).join('')+'</div></article>';
   }).join('')+'</div></article>';
  }).join('')+'</div>';
@@ -16740,12 +16794,12 @@ function wsAction(action,date,team,kind,label,rowId=''){
  return '<button type="button" class="ws-btn '+(action==='remove'?'danger':action==='add'?'primary':'')+'" data-ws-action="'+action+'" data-date="'+date+'" data-team="'+team+'" data-kind="'+kind+'" data-row="'+wsEsc(rowId)+'">'+label+'</button>';
 }
 function wsTeamMarkup(date,team){
- const data=wsDoc(date,team),c=wsCounts([data]);
- return '<section class="ws-team"><div class="ws-team-name"><h4>'+wsTeamLabel(team)+'</h4><small>'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</small>'+wsTeamCoverage(date,team)+'</div>'+WS_KINDS.map(kind=>{
+ const data=wsDoc(date,team),c=wsCounts([data]),collapsed=wsTeamIsCollapsed(date,team),bodyId=wsTeamBodyId(date,team);
+ return '<section class="ws-team"><button class="ws-team-toggle" id="'+wsTeamToggleId(date,team)+'" type="button" data-ws-team-toggle="'+team+'" data-date="'+date+'" aria-expanded="'+String(!collapsed)+'" aria-controls="'+bodyId+'"><span class="ws-team-title"><span class="ws-team-chevron" aria-hidden="true"></span>'+wsTeamLabel(team)+'</span><small>'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</small>'+wsTeamCoverage(date,team)+'</button><div class="ws-team-body" id="'+bodyId+'"'+(collapsed?' hidden':'')+'>'+WS_KINDS.map(kind=>{
   const pinch=kind==='pinch',rows=data[kind];
   return '<div class="ws-table-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+' ('+rows.filter(wsWorking).length+(rows.some(r=>!wsWorking(r))?' active / '+rows.length+' records':'')+')</h5>'+wsAction('add',date,team,kind,pinch?'+ Pinch hitter':'+ Agents')+'</div><div class="ws-table-wrap"><table class="ws-table ws-roster-table"><thead><tr><th>Agent ID</th><th>Agent name</th><th>'+(pinch?'Pinch hitter':'Campaign')+'</th><th>Schedule</th><th>Attendance</th><th>Confirmation</th><th>Actions</th></tr></thead><tbody>'+
   (rows.length?rows.map(r=>'<tr class="'+(!wsWorking(r)?'ws-row-inactive':'')+'"><td>'+wsEsc(r.agentId||'—')+'</td><td class="ws-name-cell">'+wsEsc(r.agentName||'Unassigned')+'</td><td>'+wsEsc(pinch?r.pinchName:r.campaign)+'</td><td class="ws-time">'+wsEsc(wsTimeLabel(r.time))+'</td><td>'+wsAttendanceSelect(r,date,team,kind)+'</td><td>'+(pinch?'—':wsAckBadge(r,date,team))+'</td><td><div class="ws-row-actions">'+wsAction('edit',date,team,kind,'Edit',r.rowId)+wsAction('replace',date,team,kind,'Replace',r.rowId)+wsAction('remove',date,team,kind,'Remove',r.rowId)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="ws-empty">No '+(pinch?'pinch hitters':'agents')+' scheduled.</td></tr>')+'</tbody></table></div>';
- }).join('')+'</section>';
+ }).join('')+'</div></section>';
 }
 async function wsVerifyAdmin(tx,user,gen){
  if(!wsCan()||gen!==wsGeneration||currentUser?.username!==user.username)throw Error('Administrator session or schedule changed. Try again.');
@@ -16930,6 +16984,8 @@ wsEl('ws-dialog').addEventListener('cancel',e=>{e.preventDefault();wsCloseDialog
 wsEl('admin-weekend').addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn||btn.disabled||!wsCan())return;
  if(btn.dataset.wsToggle){wsToggleWeekend(btn.dataset.wsToggle);return;}
+ if(btn.dataset.wsTeamToggle){wsToggleTeam(btn.dataset.date,btn.dataset.wsTeamToggle);return;}
+ if(btn.dataset.wsWeekTeam){wsToggleWeekendTeam(btn.dataset.wsWeekKey,btn.dataset.wsWeekTeam);return;}
  if(btn.dataset.wsExport){wsExportPdf(btn.dataset.wsExport,btn.dataset.wsDate||'',btn.dataset.wsWeekend||'');return;}
  const {wsAction:action,date,team,kind,row}=btn.dataset;if(!action)return;
  if(action==='ack'&&kind==='normal')wsAdminAcknowledge(date,team,row);else if(action==='remove')wsRemove(date,team,kind,row);else if(action==='replace')wsOpenReplace(date,team,kind,row);else wsOpenEditor(date,team,kind,row||'');
