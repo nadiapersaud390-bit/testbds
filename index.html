@@ -30,7 +30,7 @@ const auth = firebase.auth();
 // Update this string every time you deploy a new version.
 // The Firestore doc settings/app_version { v: "..." } must match.
 // When they differ, a reload banner appears for all logged-in users.
-const APP_VERSION = '2026-12-30-weekend-team-collapse-r15';
+const APP_VERSION = '2026-12-30-weekend-default-closed-r16';
 
 // Dark theme only.
 document.documentElement.setAttribute('data-theme', 'dark');
@@ -16505,10 +16505,10 @@ function wsWeekHeaderMarkup(week,records,open,dayFilter){
 }
 // Independent presentation-only collapse state. Keep it across live Firebase
 // snapshots and refreshes, and clear it when the administrator signs out.
-const wsCollapsedTeams=new Set();
+const wsExpandedTeams=new Set();
 function wsTeamBodyId(date,team){return 'ws-team-body-'+date+'-'+team;}
 function wsTeamToggleId(date,team){return 'ws-team-toggle-'+date+'-'+team;}
-function wsTeamIsCollapsed(date,team){return wsCollapsedTeams.has(wsKey(date,team));}
+function wsTeamIsCollapsed(date,team){return !wsExpandedTeams.has(wsKey(date,team));}
 function wsWeekTeamButtonId(key,team){return 'ws-week-team-'+key+'-'+team;}
 function wsWeekTeamIsCollapsed(week,team){return week.dates.length>0&&week.dates.every(date=>wsTeamIsCollapsed(date,team));}
 function wsWeekTeamButtonText(week,team){return (wsWeekTeamIsCollapsed(week,team)?'Expand ':'Collapse ')+wsTeamLabel(team);}
@@ -16517,7 +16517,7 @@ function wsWeekTeamControls(week,teams,visibleDates){
 }
 function wsSetTeamCollapsed(date,team,collapsed){
  const key=wsKey(date,team);
- if(collapsed)wsCollapsedTeams.add(key);else wsCollapsedTeams.delete(key);
+ if(collapsed)wsExpandedTeams.delete(key);else wsExpandedTeams.add(key);
  const panel=wsEl(wsTeamBodyId(date,team)),button=wsEl(wsTeamToggleId(date,team));
  if(panel)panel.hidden=collapsed;
  if(button)button.setAttribute('aria-expanded',String(!collapsed));
@@ -16618,7 +16618,7 @@ function wsStop(clear=false){
  wsExpandedWeekends.clear();
  wsPhStop(clear);wsOpsStop();
  wsAgentBackfillBusy=false;wsAgentBackfillStatus("Agent boards: waiting for the monthly schedule.");
- if(clear){wsCollapsedTeams.clear();wsMonth='';wsSessionKey='';wsEl('ws-month').value='';wsEl('ws-team-filter').value='ALL';wsEl('ws-day-filter').value='ALL';wsEl('ws-defaults').open=false;wsEl('ws-export-team').value='ALL';wsEl('ws-export-period').dataset.month='';wsEl('ws-export-period').value='ALL';}
+ if(clear){wsExpandedTeams.clear();wsMonth='';wsSessionKey='';wsEl('ws-month').value='';wsEl('ws-team-filter').value='ALL';wsEl('ws-day-filter').value='ALL';wsEl('ws-defaults').open=false;wsEl('ws-export-team').value='ALL';wsEl('ws-export-period').dataset.month='';wsEl('ws-export-period').value='ALL';}
  wsEl('ws-lists').innerHTML='';wsEl('ws-default-status').textContent='';
  for(const id of ['ws-total','ws-normal-count','ws-pinch-count'])wsEl(id).textContent='—';
  wsEl('ws-unique').textContent='';
