@@ -2501,6 +2501,27 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 .ws-ph-picker-fields{display:grid;gap:8px;}
 .ws-ph-picker-fields label{display:grid;gap:5px;font-size:.75rem;font-weight:800;color:#b9c7db;}
 .ws-ph-picker-fields input,.ws-ph-picker-fields select{width:100%;min-width:0;}
+
+.ws-bulk-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+#ws-bulk-dialog{width:min(760px,calc(100% - 24px));}
+#ws-bulk-dialog form{gap:12px;}
+#ws-bulk-dialog input,#ws-bulk-dialog select{font:inherit;color:var(--text);border:1px solid #304361;border-radius:8px;padding:8px;background:#080f1f;min-width:0;color-scheme:dark;}
+#ws-bulk-dialog input:focus-visible,#ws-bulk-dialog select:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.ws-bulk-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+.ws-bulk-list{border:1px solid #293a55;border-radius:8px;padding:5px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;max-height:220px;overflow:auto;}
+.ws-bulk-choice{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 9px;border-radius:5px;cursor:pointer;font-size:.83rem;}
+.ws-bulk-choice:hover{background:#172944;}
+.ws-bulk-choice input{accent-color:#60a5fa;flex-shrink:0;}
+.ws-bulk-choice small,.ws-bulk-selected-row small{font-size:.72rem;color:#a9bdd7;}
+.ws-bulk-choice small{margin-left:auto;white-space:nowrap;}
+.ws-bulk-selected{max-height:235px;overflow:auto;border:1px solid #293a55;border-radius:8px;padding:5px;}
+.ws-bulk-selected-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,1.65fr) auto;align-items:center;gap:8px;padding:7px;border-bottom:1px solid #27364d;font-size:.82rem;}
+.ws-bulk-selected-row:last-child{border-bottom:0;}
+.ws-bulk-selected-row div{display:grid;gap:3px;overflow-wrap:anywhere;}
+.ws-bulk-selected-row select{width:100%;font-size:.78rem!important;}
+#ws-bulk-dialog [hidden]{display:none!important;}
+@media(max-width:560px){.ws-bulk-list{grid-template-columns:1fr;}.ws-bulk-selected-row{grid-template-columns:minmax(0,1fr) auto;}.ws-bulk-selected-row select{grid-column:1 / -1;grid-row:2;}}
+
 #ws-ph-picker-note{font-size:.72rem;line-height:1.4;color:#a7b8cf;}
 #ws-ph-directory-status[data-state="ok"]{color:var(--green);}
 #ws-ph-directory-status[data-state="error"]{color:var(--red);}
@@ -3572,6 +3593,23 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
           <div class="ws-plan-footer-actions"><button type="button" class="ws-btn" onclick="wsPlanClose()">Cancel</button><button type="button" class="ws-btn primary" id="ws-plan-save" onclick="wsPlanSave()">Save Full Month Schedule</button></div>
         </div>
       </div>
+    </dialog>
+
+
+    <dialog id="ws-bulk-dialog" class="ws-dialog" aria-labelledby="ws-bulk-title">
+      <form onsubmit="wsBulkSubmit(event)">
+        <div class="ws-head"><h3 id="ws-bulk-title">Select pinch hitters</h3><button type="button" id="ws-bulk-close" class="ws-btn" onclick="wsBulkClose()" aria-label="Close">✕</button></div>
+        <p id="ws-bulk-context" class="ws-muted"></p>
+        <p id="ws-bulk-help" class="ws-muted"></p>
+        <label class="ws-label">Search saved names<input type="search" id="ws-bulk-search" autocomplete="off" placeholder="Type a pinch hitter name…" oninput="wsBulkRender()"></label>
+        <div class="ws-bulk-toolbar"><strong id="ws-bulk-count" aria-live="polite"></strong><div class="ws-bulk-actions"><button type="button" class="ws-btn" id="ws-bulk-all" onclick="wsBulkSelectAll()">Select all shown</button><button type="button" class="ws-btn" id="ws-bulk-clear" onclick="wsBulkClear()">Clear selection</button></div></div>
+        <div id="ws-bulk-list" class="ws-bulk-list" role="group" aria-label="Available saved pinch hitters"></div>
+        <div class="ws-label">Selected pinch hitters · assign BDS IDs (optional, either team)</div>
+        <div id="ws-bulk-selected" class="ws-bulk-selected"></div>
+        <label class="ws-label">Schedule time for all selected (Guyana)<input type="time" id="ws-bulk-time" required></label>
+        <div id="ws-bulk-status" class="ws-status" role="status" hidden></div>
+        <div class="ws-dialog-actions"><button type="button" class="ws-btn" id="ws-bulk-cancel" onclick="wsBulkClose()">Cancel</button><button type="submit" class="ws-btn primary" id="ws-bulk-save">Save pinch hitters</button></div>
+      </form>
     </dialog>
 
     <dialog id="ws-dialog" class="ws-dialog" aria-labelledby="ws-dialog-title">
@@ -16613,6 +16651,7 @@ function wsStop(clear=false){
  wsUnsub=wsDefaultsUnsub=null;
  wsDataReady=wsDefaultsReady=wsDataCached=wsDefaultsCached=wsBusy=false;
  wsError=wsDefaultsError='';wsDefaultsDirty=false;wsDefaultsBaseline={};wsDocs.clear();wsDefaults={};
+ wsBulkClose(true);
  wsPlanClose(true);
  wsCloseDialog(true);
  wsExpandedWeekends.clear();
@@ -16762,11 +16801,11 @@ function wsUpdateButtons(){
  wsEl('ws-default-grid').querySelectorAll('input').forEach(el=>el.disabled=!can);
  wsEl('admin-weekend').querySelectorAll('[data-ws-export]').forEach(el=>el.disabled=!wsCanExport());
  wsEl('ws-export-download').disabled=!wsCanExport();
- wsEl('ws-lists').querySelectorAll('[data-ws-action]').forEach(el=>el.disabled=!can||((['add','edit','replace'].includes(el.dataset.wsAction))&&!rosterLoaded));
+ wsEl('ws-lists').querySelectorAll('[data-ws-action]').forEach(el=>el.disabled=!can||((['add','edit','replace','bulk'].includes(el.dataset.wsAction))&&!rosterLoaded));
  wsEl('ws-lists').querySelectorAll('[data-ws-attendance]').forEach(el=>el.disabled=!can);wsTargetButtons();
  wsPlanUpdateButtons();
  wsAgentBackfillUpdateButton();
- wsPhUpdateButtons();
+ wsPhUpdateButtons();wsBulkUpdateButtons();
 }
 function wsRender(){
  if(!wsVisible())return;
@@ -16788,16 +16827,16 @@ function wsRender(){
   }).join('')+'</div></article>';
  }).join('')+'</div>';
  wsUpdateButtons();
- wsAgentBackfillMaybe();
+ wsAgentBackfillMaybe();wsBulkRender();
 }
 function wsAction(action,date,team,kind,label,rowId=''){
- return '<button type="button" class="ws-btn '+(action==='remove'?'danger':action==='add'?'primary':'')+'" data-ws-action="'+action+'" data-date="'+date+'" data-team="'+team+'" data-kind="'+kind+'" data-row="'+wsEsc(rowId)+'">'+label+'</button>';
+ return '<button type="button" class="ws-btn '+(action==='remove'?'danger':(action==='bulk'||action==='add'&&kind!=='pinch')?'primary':'')+'" data-ws-action="'+action+'" data-date="'+date+'" data-team="'+team+'" data-kind="'+kind+'" data-row="'+wsEsc(rowId)+'">'+label+'</button>';
 }
 function wsTeamMarkup(date,team){
  const data=wsDoc(date,team),c=wsCounts([data]),collapsed=wsTeamIsCollapsed(date,team),bodyId=wsTeamBodyId(date,team);
  return '<section class="ws-team"><button class="ws-team-toggle" id="'+wsTeamToggleId(date,team)+'" type="button" data-ws-team-toggle="'+team+'" data-date="'+date+'" aria-expanded="'+String(!collapsed)+'" aria-controls="'+bodyId+'"><span class="ws-team-title"><span class="ws-team-chevron" aria-hidden="true"></span>'+wsTeamLabel(team)+'</span><small>'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</small>'+wsTeamCoverage(date,team)+'</button><div class="ws-team-body" id="'+bodyId+'"'+(collapsed?' hidden':'')+'>'+WS_KINDS.map(kind=>{
   const pinch=kind==='pinch',rows=data[kind];
-  return '<div class="ws-table-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+' ('+rows.filter(wsWorking).length+(rows.some(r=>!wsWorking(r))?' active / '+rows.length+' records':'')+')</h5>'+wsAction('add',date,team,kind,pinch?'+ Pinch hitter':'+ Agents')+'</div><div class="ws-table-wrap"><table class="ws-table ws-roster-table"><thead><tr><th>Agent ID</th><th>Agent name</th><th>'+(pinch?'Pinch hitter':'Campaign')+'</th><th>Schedule</th><th>Attendance</th><th>Confirmation</th><th>Actions</th></tr></thead><tbody>'+
+  return '<div class="ws-table-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+' ('+rows.filter(wsWorking).length+(rows.some(r=>!wsWorking(r))?' active / '+rows.length+' records':'')+')</h5>'+(pinch?'<div class="ws-bulk-actions">'+wsAction('add',date,team,kind,'+ Add one')+wsAction('bulk',date,team,kind,'+ Select pinch hitters')+'</div>':wsAction('add',date,team,kind,'+ Agents'))+'</div><div class="ws-table-wrap"><table class="ws-table ws-roster-table"><thead><tr><th>Agent ID</th><th>Agent name</th><th>'+(pinch?'Pinch hitter':'Campaign')+'</th><th>Schedule</th><th>Attendance</th><th>Confirmation</th><th>Actions</th></tr></thead><tbody>'+
   (rows.length?rows.map(r=>'<tr class="'+(!wsWorking(r)?'ws-row-inactive':'')+'"><td>'+wsEsc(r.agentId||'—')+'</td><td class="ws-name-cell">'+wsEsc(r.agentName||'Unassigned')+'</td><td>'+wsEsc(pinch?r.pinchName:r.campaign)+'</td><td class="ws-time">'+wsEsc(wsTimeLabel(r.time))+'</td><td>'+wsAttendanceSelect(r,date,team,kind)+'</td><td>'+(pinch?'—':wsAckBadge(r,date,team))+'</td><td><div class="ws-row-actions">'+wsAction('edit',date,team,kind,'Edit',r.rowId)+wsAction('replace',date,team,kind,'Replace',r.rowId)+wsAction('remove',date,team,kind,'Remove',r.rowId)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="ws-empty">No '+(pinch?'pinch hitters':'agents')+' scheduled.</td></tr>')+'</tbody></table></div>';
  }).join('')+'</div></section>';
 }
@@ -16988,7 +17027,7 @@ wsEl('admin-weekend').addEventListener('click',e=>{
  if(btn.dataset.wsWeekTeam){wsToggleWeekendTeam(btn.dataset.wsWeekKey,btn.dataset.wsWeekTeam);return;}
  if(btn.dataset.wsExport){wsExportPdf(btn.dataset.wsExport,btn.dataset.wsDate||'',btn.dataset.wsWeekend||'');return;}
  const {wsAction:action,date,team,kind,row}=btn.dataset;if(!action)return;
- if(action==='ack'&&kind==='normal')wsAdminAcknowledge(date,team,row);else if(action==='remove')wsRemove(date,team,kind,row);else if(action==='replace')wsOpenReplace(date,team,kind,row);else wsOpenEditor(date,team,kind,row||'');
+ if(action==='ack'&&kind==='normal')wsAdminAcknowledge(date,team,row);else if(action==='remove')wsRemove(date,team,kind,row);else if(action==='replace')wsOpenReplace(date,team,kind,row);else if(action==='bulk')wsBulkOpen(date,team);else wsOpenEditor(date,team,kind,row||'');
 });
 
 // Direct PDF download (no new network dependency). Built-in PDF Helvetica / WinAnsi fonts.
@@ -17120,7 +17159,7 @@ function wsExportPdf(team,date='',weekendKey=''){
 
 // Whole-month editor: one draft includes every weekend date for both teams.
 // It commits all changed date/team documents in a single Firestore transaction.
-let wsPlan=null,wsPlanSequence=0;
+let wsPlan=null,wsPlanSequence=0,wsBulkState=null;
 function wsPlanCloneRows(rows){return rows.map(r=>({...r}));}
 function wsPlanDateList(day){return wsDates(wsMonth).filter(d=>wsDay(d)===day);}
 function wsPlanKey(team,day,kind){return team+'_'+day+'_'+kind;}
@@ -17162,6 +17201,7 @@ function wsPlanClose(force=false){
  if(!wsPlan)return;
  if(wsBusy&&!force)return;
  if(!force&&wsPlan.dirty&&!confirm('Discard unsaved changes to the full month schedule?'))return;
+ if(wsBulkState?.editor.plan)wsBulkClose(true);
  if(wsEditor?.plan)wsCloseDialog(true);
  if(wsEl('ws-month-dialog').open)wsEl('ws-month-dialog').close();
  wsPlan=null;wsEl('ws-plan-groups').innerHTML='';wsPlanUpdateButtons();
@@ -17212,7 +17252,7 @@ function wsPlanRender(){
   return '<section class="ws-plan-group"><div class="ws-plan-group-head"><h4>'+wsTeamLabel(team)+' · '+wsDayLabel(day)+'s</h4><span class="ws-muted">'+dates.length+' dates</span></div>'+
   WS_KINDS.map(kind=>{
    const pinch=kind==='pinch',rows=wsPlan.groups[wsPlanKey(team,day,kind)];
-   return '<div class="ws-plan-section-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+'</h5><button type="button" class="ws-btn primary" data-plan-action="add" data-team="'+team+'" data-day="'+day+'" data-kind="'+kind+'">'+(pinch?'+ Pinch hitter':'+ Select agents')+'</button></div>'+
+   return '<div class="ws-plan-section-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+'</h5><div class="ws-bulk-actions"><button type="button" class="ws-btn '+(pinch?'':'primary')+'" data-plan-action="add" data-team="'+team+'" data-day="'+day+'" data-kind="'+kind+'">'+(pinch?'+ Add one':'+ Select agents')+'</button>'+(pinch?'<button type="button" class="ws-btn primary" data-plan-action="bulk" data-team="'+team+'" data-day="'+day+'">+ Select pinch hitters</button>':'')+'</div></div>'+
    '<div class="ws-table-wrap"><table class="ws-table ws-plan-table"><thead><tr><th>'+(pinch?'Pinch hitter / BDS agent':'BDS agent / ID')+'</th><th>Schedule</th>'+dates.map(d=>'<th class="ws-plan-date">'+wsEsc(wsPlanDateShort(d))+'</th>').join('')+'<th>Actions</th></tr></thead><tbody>'+
    (rows.length?rows.map(row=>{
     const pid=wsEsc(row.planId),person=pinch?'<div class="ws-plan-person">'+wsEsc(row.pinchName)+'</div><div class="ws-muted">'+(row.agentId?wsEsc(row.agentName+' · '+row.agentId):'BDS agent not assigned')+'</div>':'<div class="ws-plan-person">'+wsEsc(row.agentName)+'</div><div class="ws-muted">ID: '+wsEsc(row.agentId)+'</div>';
@@ -17359,6 +17399,7 @@ wsEl('ws-plan-groups').addEventListener('change',e=>{
 wsEl('ws-plan-groups').addEventListener('click',e=>{
  const el=e.target.closest('button[data-plan-action]');if(!el||el.disabled||!wsPlan||!wsCanEdit())return;
  const action=el.dataset.planAction;
+ if(action==='bulk'){wsBulkOpen('',el.dataset.team,el.dataset.day);return;}
  if(action==='add'){wsPlanOpenEditor(el.dataset.team,el.dataset.day,el.dataset.kind);return;}
  const item=wsPlanFind(el.dataset.planId||'');if(!item)return;
  if(action==='all')item.row.dates=new Set([...item.row.dates,...wsPlanAvailableDatesForRow(item.row,item.day)]);
@@ -17740,6 +17781,7 @@ function wsPhPickerStart(team,name=''){
  wsPhRenderPicker();
 }
 function wsPhRenderPicker(){
+ wsBulkRender();
  if(!wsEditor||wsEditor.kind!=='pinch')return;
  const select=wsEl('ws-pinch-select'),query=wsNameKey(wsEl('ws-pinch-search').value),name=wsEl('ws-pinch-name').value;
  const all=wsPhEntries.filter(r=>r.team===wsEditor.team&&r.active).sort((a,b)=>a.name.localeCompare(b.name));
@@ -18200,6 +18242,143 @@ async function wsAgentMarkRead(){
 wsEl('agent-weekend-widget').addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn||btn.disabled)return;if(btn.dataset.agentAck)wsAgentUpdate(btn.dataset.month,'ack',btn.dataset.agentAck,btn.dataset.signature);else if(Object.hasOwn(btn.dataset,'agentSeen'))wsAgentMarkRead();else if(Object.hasOwn(btn.dataset,'agentRetry'))wsAgentScheduleStart();});
 
 
+
+// Select several reusable pinch hitters in one operation. The monthly picker
+// adds them to the existing draft; a day picker commits all selections atomically.
+function wsBulkDirectoryReady(){return wsPhReady&&!wsPhCached&&!wsPhError;}
+function wsBulkCanEdit(){return !!wsBulkState&&wsCanEdit()&&rosterLoaded&&wsBulkDirectoryReady()&&(!wsBulkState.editor.plan||!!wsPlan&&wsPlan.month===wsMonth);}
+function wsBulkOpen(date,team,day=''){
+ if(!wsCanEdit()||!rosterLoaded||wsBulkState||!WS_TEAMS.includes(team))return;
+ const plan=!!day;if(plan){if(!wsPlan||!WS_DAYS.includes(day))return;date=wsPlanDateList(day)[0];}
+ if(!wsDates(wsMonth).includes(date))return;
+ wsBulkState={editor:{date,team,kind:'pinch',plan,planDay:day},selected:new Map()};
+ wsEl('ws-bulk-context').textContent=wsTeamLabel(team)+' · '+(plan?wsDayLabel(day)+'s · '+wsMonthLabel(wsMonth):wsDateLabel(date));
+ wsEl('ws-bulk-search').value='';wsEl('ws-bulk-time').value=wsDefaultTime(team,date,'pinch');
+ wsEl('ws-bulk-help').textContent=plan?'Select several saved names. Each is added to its remaining available dates in the monthly draft. Review dates and save the full month afterward.':'Select as many saved names as you need. All selected pinch hitters will be saved together to this date.';
+ wsBulkStatus('');wsBulkRender();wsEl('ws-bulk-dialog').showModal();
+}
+function wsBulkClose(force=false){
+ if(wsBusy&&!force)return;
+ const dialog=wsEl('ws-bulk-dialog');if(dialog.open)dialog.close();
+ wsBulkState=null;
+ wsEl('ws-bulk-list').innerHTML='';wsEl('ws-bulk-selected').innerHTML='';
+}
+function wsBulkStatus(message){const el=wsEl('ws-bulk-status');el.textContent=message;el.hidden=!message;el.dataset.state=message?'error':'';}
+function wsBulkNameDates(name,editor){
+ const key=wsNameKey(name),dates=wsEditorDates(editor);
+ if(editor.plan){
+  const group=wsPlan?.groups[wsPlanKey(editor.team,editor.planDay,'pinch')]||[];
+  return dates.filter(d=>!group.some(r=>wsNameKey(r.pinchName)===key&&r.dates.has(d)));
+ }
+ return dates.filter(d=>!wsDoc(d,editor.team).pinch.some(r=>wsNameKey(r.pinchName)===key));
+}
+function wsBulkFreeDates(name,id,editor){
+ return wsBulkNameDates(name,editor).filter(d=>wsIdIsAvailable(id,d,editor));
+}
+function wsBulkEntries(){
+ if(!wsBulkState)return [];
+ const seen=new Set(),team=wsBulkState.editor.team;
+ return wsPhEntries.filter(r=>{
+  if(!r.active||r.team!==team)return false;
+  const key=wsNameKey(r.name);if(seen.has(key))return false;seen.add(key);return true;
+ }).sort((a,b)=>a.name.localeCompare(b.name));
+}
+function wsBulkFiltered(){
+ const query=wsNameKey(wsEl('ws-bulk-search').value);
+ return wsBulkEntries().filter(r=>wsNameKey(r.name).includes(query)&&wsBulkNameDates(r.name,wsBulkState.editor).length);
+}
+function wsBulkSelect(id,checked){
+ if(!wsBulkCanEdit())return;
+ const selected=wsBulkState.selected;
+ if(!checked)selected.delete(id);
+ else{
+  const row=wsBulkEntries().find(r=>r.id===id);
+  if(row&&wsBulkNameDates(row.name,wsBulkState.editor).length&&!selected.has(id))selected.set(id,{name:row.name,agentId:''});
+ }
+ wsBulkStatus('');wsBulkRender();
+}
+function wsBulkSelectAll(){
+ if(!wsBulkCanEdit())return;
+ for(const r of wsBulkFiltered())if(!wsBulkState.selected.has(r.id))wsBulkState.selected.set(r.id,{name:r.name,agentId:''});
+ wsBulkStatus('');wsBulkRender();
+}
+function wsBulkClear(){
+ if(!wsBulkCanEdit())return;
+ wsBulkState.selected.clear();wsBulkStatus('');wsBulkRender();
+}
+function wsBulkSetId(entryId,id){
+ if(!wsBulkCanEdit())return;
+ const {editor,selected}=wsBulkState,choice=selected.get(entryId);if(!choice)return;
+ if(id&&(!wsRosterFor(editor.team,'pinch').some(a=>String(a.userId)===id)||[...selected].some(([key,r])=>key!==entryId&&r.agentId===id)||!wsBulkFreeDates(choice.name,id,editor).length)){
+  wsBulkStatus('That BDS ID is no longer available. Choose another ID.');wsBulkRender();return;
+ }
+ choice.agentId=id;wsBulkStatus('');wsBulkRender();
+}
+function wsBulkEntryValid(id,choice){
+ return wsBulkEntries().some(r=>r.id===id&&wsNameKey(r.name)===wsNameKey(choice.name));
+}
+function wsBulkUpdateButtons(){
+ if(!wsBulkState)return;
+ const can=wsBulkCanEdit();
+ for(const id of ['ws-bulk-search','ws-bulk-time','ws-bulk-all','ws-bulk-clear'])wsEl(id).disabled=!can;
+ wsEl('ws-bulk-save').disabled=!can||!wsBulkState.selected.size;wsEl('ws-bulk-cancel').disabled=wsBusy;wsEl('ws-bulk-close').disabled=wsBusy;
+ wsEl('ws-bulk-dialog').querySelectorAll('[data-bulk-choice],[data-bulk-id],[data-bulk-remove]').forEach(el=>el.disabled=!can);
+}
+function wsBulkRender(){
+ if(!wsBulkState)return;
+ const {editor,selected}=wsBulkState,all=wsBulkEntries(),available=wsBulkFiltered(),ready=wsBulkDirectoryReady(),dates=wsEditorDates(editor),roster=wsRosterFor(editor.team,'pinch');
+ wsEl('ws-bulk-list').innerHTML=!ready?'<p class="ws-empty">Saved names are not available from Firebase. Reconnect or use the single-entry option.</p>':available.length?available.map(r=>{
+  const n=wsBulkNameDates(r.name,editor).length;
+  return '<label class="ws-bulk-choice"><input type="checkbox" data-bulk-choice="'+wsEsc(r.id)+'" '+(selected.has(r.id)?'checked':'')+'><span>'+wsEsc(r.name)+'</span>'+(editor.plan?'<small>'+n+'/'+dates.length+' dates</small>':'')+'</label>';
+ }).join(''):'<p class="ws-empty">'+(all.length?'No matching unscheduled names.':'No saved names for this team. Add them in the Pinch Hitters tab.')+'</p>';
+ wsEl('ws-bulk-count').textContent=selected.size+' selected · '+available.length+' available'+(wsEl('ws-bulk-search').value.trim()?' matching search':' to select')+'.';
+ wsEl('ws-bulk-selected').innerHTML=selected.size?[...selected].map(([id,r])=>{
+  const occupied=new Set([...selected].filter(([key])=>key!==id).map(([,x])=>x.agentId).filter(Boolean));
+  const free=wsBulkFreeDates(r.name,r.agentId,editor),valid=wsBulkEntryValid(id,r),options=roster.filter(a=>!occupied.has(String(a.userId))&&wsBulkFreeDates(r.name,String(a.userId),editor).length);
+  const hasCurrent=options.some(a=>String(a.userId)===r.agentId);
+  return '<div class="ws-bulk-selected-row"><div><strong>'+wsEsc(r.name)+'</strong><small>'+(!valid?'Name changed or archived — remove and reselect.':editor.plan?free.length+'/'+dates.length+' dates available':free.length?'Ready to schedule':'Already scheduled or ID unavailable')+'</small></div><select data-bulk-id="'+wsEsc(id)+'" aria-label="BDS ID for '+wsEsc(r.name)+'"><option value="" '+(!r.agentId?'selected':'')+'>Unassigned</option>'+(r.agentId&&!hasCurrent?'<option value="'+wsEsc(r.agentId)+'" selected>'+wsEsc(r.agentId)+' — unavailable</option>':'')+options.map(a=>'<option value="'+wsEsc(a.userId)+'" '+(String(a.userId)===r.agentId?'selected':'')+'>'+wsEsc(a.name+' · '+a.userId+' · '+wsTeamLabel(normalizeTeam(a.team))+(editor.plan?' · '+wsBulkFreeDates(r.name,String(a.userId),editor).length+'/'+dates.length+' dates':''))+'</option>').join('')+'</select><button type="button" class="ws-btn" data-bulk-remove="'+wsEsc(id)+'" aria-label="Deselect '+wsEsc(r.name)+'">✕</button></div>';
+ }).join(''):'<p class="ws-muted">Tick names above to choose workers. BDS IDs can be assigned now or later.</p>';
+ wsEl('ws-bulk-save').textContent=(editor.plan?'Add ':'Save ')+(selected.size?selected.size+' ':'')+'pinch hitter'+(selected.size===1?'':'s')+(editor.plan?' to month':'');
+ wsBulkUpdateButtons();
+}
+async function wsBulkSubmit(event){
+ event.preventDefault();if(!wsBulkState||!wsBulkCanEdit())return;
+ const state=wsBulkState,{editor,selected}=state,time=wsEl('ws-bulk-time').value;
+ if(!selected.size){wsBulkStatus('Select at least one pinch hitter.');return;}
+ if(!wsValidTime(time)){wsBulkStatus('Choose a valid schedule time.');return;}
+ const roster=new Map(wsRosterFor(editor.team,'pinch').map(a=>[String(a.userId),a])),names=new Set(),ids=new Set(),items=[];
+ try{
+  // Validate all selections before modifying the monthly draft or the database.
+  for(const [entryId,choice] of selected){
+   if(!wsBulkEntryValid(entryId,choice))throw Error(choice.name+' is no longer in the active saved directory. Remove and reselect.');
+   const key=wsNameKey(choice.name),id=choice.agentId,a=roster.get(id);
+   if(names.has(key))throw Error(choice.name+' was selected twice.');names.add(key);
+   if(id&&(!a||ids.has(id)))throw Error('Select distinct, active BDS IDs or leave the ID unassigned.');
+   if(id)ids.add(id);
+   const dates=wsBulkFreeDates(choice.name,id,editor);
+   if(!dates.length)throw Error(choice.name+' has no available dates with this BDS ID. Deselect the name or choose another ID.');
+   items.push({dates,row:{rowId:wsNewId(),agentId:id,agentName:a?.name||'',pinchName:choice.name,time,campaign:'BDS CR',attendance:'scheduled'}});
+  }
+  if(editor.plan){
+   const group=wsPlan.groups[wsPlanKey(editor.team,editor.planDay,'pinch')],count=items.reduce((n,x)=>n+x.dates.length,0);
+   // Preserve existing commitments, dates, times and historical attendance.
+   for(const {row,dates} of items)group.push({...row,planId:wsPlanNewId(),groupIdentity:wsPlanGroupIdentity(row,'pinch'),dates:new Set(dates),sourceIds:new Map()});
+   wsBulkClose(true);wsPlanMarkDirty();wsPlanRender();
+   wsPlanStatus(items.length+' pinch hitter'+(items.length===1?'':'s')+' added to '+count+' date commitment'+(count===1?'':'s')+' in the draft. Review the checked dates, then Save Full Month Schedule.');
+   return;
+  }
+  const saved=await wsMutate(editor,lists=>{
+   const used=new Set(lists.pinch.map(r=>wsNameKey(r.pinchName)));
+   for(const {row} of items){const key=wsNameKey(row.pinchName);if(used.has(key))throw Error(row.pinchName+' was already scheduled by another administrator. Nothing was saved.');used.add(key);}
+   lists.pinch.push(...items.map(x=>x.row));
+  });
+  if(saved&&wsBulkState===state){wsBulkClose(true);wsSetStatus(items.length+' pinch hitter'+(items.length===1?'':'s')+' saved to Firebase · shared with all administrators.','ok');}
+ }catch(e){if(wsBulkState===state){wsBulkStatus('Not saved: '+wsErrorText(e));wsBulkRender();}}
+}
+wsEl('ws-bulk-list').addEventListener('change',e=>{if(e.target.dataset.bulkChoice)wsBulkSelect(e.target.dataset.bulkChoice,e.target.checked);});
+wsEl('ws-bulk-selected').addEventListener('change',e=>{if(e.target.dataset.bulkId)wsBulkSetId(e.target.dataset.bulkId,e.target.value);});
+wsEl('ws-bulk-selected').addEventListener('click',e=>{const btn=e.target.closest('button[data-bulk-remove]');if(btn&&!btn.disabled)wsBulkSelect(btn.dataset.bulkRemove,false);});
+wsEl('ws-bulk-dialog').addEventListener('cancel',e=>{e.preventDefault();wsBulkClose();});
 </script>
 </body>
 </html>
