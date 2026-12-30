@@ -30,7 +30,7 @@ const auth = firebase.auth();
 // Update this string every time you deploy a new version.
 // The Firestore doc settings/app_version { v: "..." } must match.
 // When they differ, a reload banner appears for all logged-in users.
-const APP_VERSION = '2026-12-29-weekend-day-counts-r10';
+const APP_VERSION = '2026-12-30-weekend-firebase-reconnect-r11';
 
 // Dark theme only.
 document.documentElement.setAttribute('data-theme', 'dark');
@@ -16449,12 +16449,25 @@ function wsCanEdit(){return wsVisible()&&wsOnline()&&!wsBusy;}
 function wsSetStatus(message,state=''){const el=wsEl('ws-status');el.textContent=message;el.dataset.state=state;}
 function wsSyncStatus(){
  if(!wsCan())return;
- if(wsError||wsDefaultsError){wsSetStatus('Firebase: '+(wsError||wsDefaultsError)+' — refresh to retry. No changes will be written while sync is unavailable.','error');return;}
+ if(wsError||wsDefaultsError){wsSetStatus('Firebase: '+[wsError,wsDefaultsError].filter(Boolean).join(' | ')+' — use Refresh to reconnect. No changes will be written while sync is unavailable.','error');return;}
  if(!wsDataReady||!wsDefaultsReady){wsSetStatus('Loading month and saved default times from Firebase…');return;}
  if(wsDataCached||wsDefaultsCached){wsSetStatus('Offline / cached schedule. Reconnect before editing.','error');return;}
  wsSetStatus(wsBusy?'Saving to Firebase…':'Live Firebase sync connected. Saved changes are shared with all administrators.','ok');
 }
-function wsErrorText(e){return /permission|denied/i.test(e?.message||'')?'Permission denied. Ask the site owner to authorize verified administrators for the weekend schedule in Firestore.':e?.message||String(e);}
+function wsPermissionDenied(e){return /permission[-_ ]denied|insufficient permissions|permission|denied/i.test(String(e?.code||'')+' '+String(e?.message||''));}
+function wsErrorText(e){return wsPermissionDenied(e)?'Permission denied. Sign out and sign in again; if this continues, ask the site owner to check Firebase access.':e?.message||String(e);}
+function wsConnectionError(source,e){
+ const code=String(e?.code||'').trim(),detail=wsErrorText(e);
+ return source+': '+detail+(code?' ('+code+')':'');
+}
+// Force a fresh identity token before opening a protected Firestore listener.
+// Tokens and credentials are never printed or stored by this feature.
+async function wsRefreshFirebaseToken(){
+ const user=await ensureFirebaseAuth();
+ if(!user||typeof user.getIdToken!=='function')throw Error('Firebase sign-in is not ready. Sign out and sign in again.');
+ await user.getIdToken(true);
+ return user;
+}
 function wsStop(clear=false){
  wsGeneration++;
  if(wsUnsub)wsUnsub();if(wsDefaultsUnsub)wsDefaultsUnsub();
@@ -16507,30 +16520,72 @@ async function wsConnect(month){
  if(!wsVisible()||!wsValidMonth(month))return;
  wsStop();wsMonth=month;wsEl('ws-month').value=month;
  const gen=wsGeneration;wsSyncStatus();wsRenderDefaults();wsRender();
+ const valid=()=>gen===wsGeneration&&wsVisible();
+ const source={schedule:'Weekend records (weekend_schedules)',defaults:'Default times (app_settings/weekend_schedule_defaults)'};
+ const retryUsed={schedule:false,defaults:false};
+ let tokenRetry=null;
+ function refreshOnce(){
+  if(!tokenRetry)tokenRetry=wsRefreshFirebaseToken().finally(()=>{tokenRetry=null;});
+  return tokenRetry;
+ }
+ function setFailure(kind,message){
+  if(!valid())return;
+  if(kind==='schedule'){wsDataReady=false;wsError=message;}
+  else{wsDefaultsReady=false;wsDefaultsError=message;}
+  wsAgentBackfillGeneration=-1;wsAgentBackfillStatus('Agent boards: waiting for Firebase schedule connection.');
+  wsSyncStatus();wsRender();wsUpdateFormState();
+ }
+ function listenerFailed(kind,error,subscribe){
+  if(!valid())return;
+  const detail=wsConnectionError(source[kind],error);
+  if(wsPermissionDenied(error)&&!retryUsed[kind]){
+   retryUsed[kind]=true;
+   setFailure(kind,source[kind]+': refreshing Firebase sign-in and retrying once…');
+   void refreshOnce().then(()=>{
+    if(!valid())return;
+    subscribe();
+   }).catch(err=>setFailure(kind,detail+'; '+wsConnectionError('Firebase authentication retry',err)));
+  }else setFailure(kind,detail);
+ }
+ function subscribeSchedule(){
+  if(!valid())return;
+  if(wsUnsub)wsUnsub();
+  try{
+   wsUnsub=db.collection('weekend_schedules').where('month','==',month).onSnapshot({includeMetadataChanges:true},snap=>{
+    if(!valid())return;
+    const fresh=new Map(),validDates=new Set(wsDates(month));
+    snap.forEach(doc=>{
+     const data=doc.data()||{};
+     if(!validDates.has(data.date)||!WS_TEAMS.includes(data.team)||doc.id!==wsKey(data.date,data.team))return;
+     fresh.set(doc.id,{normal:wsRows(data,'normal'),pinch:wsRows(data,'pinch')});
+    });
+    wsDocs=fresh;wsDataReady=true;wsDataCached=snap.metadata.fromCache;wsError='';wsSyncStatus();wsRender();wsPlanWatchRemote();
+    if(wsEditor){wsRenderPicker();wsUpdateFormState();}
+   },err=>listenerFailed('schedule',err,subscribeSchedule));
+  }catch(err){listenerFailed('schedule',err,subscribeSchedule);}
+ }
+ function subscribeDefaults(){
+  if(!valid())return;
+  if(wsDefaultsUnsub)wsDefaultsUnsub();
+  try{
+   wsDefaultsUnsub=db.collection('app_settings').doc('weekend_schedule_defaults').onSnapshot({includeMetadataChanges:true},snap=>{
+    if(!valid())return;
+    const next=wsDefaultsFrom(snap.data()||{});
+    const changed=JSON.stringify(wsDefaults)!==JSON.stringify(next);
+    wsDefaults=next;wsDefaultsReady=true;wsDefaultsCached=snap.metadata.fromCache;wsDefaultsError='';
+    if(!wsDefaultsDirty)wsRenderDefaults();
+    else if(changed)wsEl('ws-default-status').textContent='Defaults changed in another session. Saving checks for conflicting edits.';
+    wsSyncStatus();wsRender();wsUpdateFormState();
+   },err=>listenerFailed('defaults',err,subscribeDefaults));
+  }catch(err){listenerFailed('defaults',err,subscribeDefaults);}
+ }
  try{
-  await ensureFirebaseAuth();if(gen!==wsGeneration||!wsVisible())return;
+  await refreshOnce();
+  if(!valid())return;
   wsPhListen(gen);
-  wsUnsub=db.collection('weekend_schedules').where('month','==',month).onSnapshot({includeMetadataChanges:true},snap=>{
-   if(gen!==wsGeneration||!wsVisible())return;
-   const fresh=new Map(),validDates=new Set(wsDates(month));
-   snap.forEach(doc=>{
-    const data=doc.data()||{};
-    if(!validDates.has(data.date)||!WS_TEAMS.includes(data.team)||doc.id!==wsKey(data.date,data.team))return;
-    fresh.set(doc.id,{normal:wsRows(data,'normal'),pinch:wsRows(data,'pinch')});
-   });
-   wsDocs=fresh;wsDataReady=true;wsDataCached=snap.metadata.fromCache;wsError='';wsSyncStatus();wsRender();wsPlanWatchRemote();
-   if(wsEditor){wsRenderPicker();wsUpdateFormState();}
-  },err=>{if(gen!==wsGeneration)return;wsError=wsErrorText(err);wsDataReady=false;wsSyncStatus();wsRender();wsUpdateFormState();});
-  wsDefaultsUnsub=db.collection('app_settings').doc('weekend_schedule_defaults').onSnapshot({includeMetadataChanges:true},snap=>{
-   if(gen!==wsGeneration||!wsVisible())return;
-   const next=wsDefaultsFrom(snap.data()||{});
-   const changed=JSON.stringify(wsDefaults)!==JSON.stringify(next);
-   wsDefaults=next;wsDefaultsReady=true;wsDefaultsCached=snap.metadata.fromCache;wsDefaultsError='';
-   if(!wsDefaultsDirty)wsRenderDefaults();
-   else if(changed)wsEl('ws-default-status').textContent='Defaults changed in another session. Saving checks for conflicting edits.';
-   wsSyncStatus();wsRender();wsUpdateFormState();
-  },err=>{if(gen!==wsGeneration)return;wsDefaultsError=wsErrorText(err);wsDefaultsReady=false;wsSyncStatus();wsRender();wsUpdateFormState();});
- }catch(e){if(gen===wsGeneration){wsError=wsErrorText(e);wsSyncStatus();wsRender();}}
+  subscribeSchedule();
+  subscribeDefaults();
+ }catch(e){setFailure('schedule',wsConnectionError('Firebase sign-in/token refresh',e));}
 }
 function wsRenderDefaults(){
  const grid=wsEl('ws-default-grid');
@@ -17382,7 +17437,7 @@ function wsPhListen(gen){
    wsPhSyncStatus();wsPhRenderDirectory();wsPhRenderPicker();
   },err=>{
    if(gen!==wsGeneration||epoch!==wsPhEpoch)return;
-   wsPhReady=false;wsPhError=wsErrorText(err);wsPhSyncStatus();wsPhRenderDirectory();wsPhRenderPicker();
+   wsPhReady=false;wsPhError=wsConnectionError('Pinch hitter directory (weekend_pinch_hitter_directory/roster)',err);wsPhSyncStatus();wsPhRenderDirectory();wsPhRenderPicker();
   });
  }catch(e){if(gen===wsGeneration&&epoch===wsPhEpoch){wsPhError=wsErrorText(e);wsPhSyncStatus();wsPhRenderDirectory();wsPhRenderPicker();}}
 }
