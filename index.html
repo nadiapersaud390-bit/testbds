@@ -30,7 +30,7 @@ const auth = firebase.auth();
 // Update this string every time you deploy a new version.
 // The Firestore doc settings/app_version { v: "..." } must match.
 // When they differ, a reload banner appears for all logged-in users.
-const APP_VERSION = '2026-12-29-weekend-upcoming-month-r7';
+const APP_VERSION = '2026-12-29-weekend-available-ids-r9';
 
 // Dark theme only.
 document.documentElement.setAttribute('data-theme', 'dark');
@@ -2439,6 +2439,24 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 .ws-dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
 @media(max-width:760px){.ws-default-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.ws-kpi{padding:10px;}.ws-kpi strong{font-size:1.45rem;}.ws-kpi span{font-size:.66rem;}.ws-date-block,.ws-team{padding:9px;}.ws-toolbar label{flex:1;min-width:135px;}.ws-table th,.ws-table td{padding:6px;}}
 #admin-weekend [hidden],#ws-dialog [hidden]{display:none!important;}
+/* Date-specific ID availability and monthly checkbox conflicts */
+.ws-id-availability{margin:0 0 12px;padding:10px 12px;background:#101a2d;border:1px solid #30445f;border-radius:9px;}
+.ws-id-availability summary{cursor:pointer;font-size:.8rem;font-weight:800;color:var(--accent2);}
+.ws-id-availability p{margin:7px 0;}
+.ws-id-availability-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin-top:10px;}
+.ws-id-availability-grid section{min-width:0;}
+.ws-id-availability-grid h5{font-size:.83rem;color:var(--text);}
+.ws-id-free-list{max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:7px;background:#0b1424;}
+.ws-id-free-row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 9px;border-bottom:1px solid var(--border);font-size:.76rem;}
+.ws-id-free-row:last-child{border-bottom:0;}
+.ws-id-free-row span{overflow-wrap:anywhere;}
+.ws-id-free-row strong{color:var(--accent2);white-space:nowrap;}
+#ws-agent-availability{font-size:.74rem;line-height:1.4;color:#acc8e2;padding:3px 0;}
+.ws-availability-days{display:block;color:#86bfaf;font-size:.68rem;font-weight:600;margin-top:3px;}
+.ws-plan-id-conflict{background:rgba(248,113,113,.07);}
+.ws-unavailable-mark{display:block;font-size:.62rem;color:var(--red);margin-top:3px;white-space:nowrap;}
+.ws-plan-id-conflict input:disabled{cursor:not-allowed;opacity:.45;}
+
 /* Weekend Management sub-tabs and reusable pinch hitter directory */
 .ws-subnav{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:11px;border-bottom:1px solid var(--border);}
 .ws-subnav .ws-btn[aria-selected="true"]{color:#071628;background:#60a5fa;border-color:#60a5fa;}
@@ -3439,7 +3457,7 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
           <div><h3 id="ws-plan-title">Create full month schedule</h3><p id="ws-plan-context" class="ws-muted"></p></div>
           <button type="button" class="ws-btn" onclick="wsPlanClose()" aria-label="Close monthly planner">✕</button>
         </div>
-        <p class="ws-muted">Add regular agents or pinch hitters once, then tick the dates they will work. All dates in their Saturday or Sunday list are selected by default. You can untick individual weekends before saving.</p>
+        <p class="ws-muted">Add regular agents or pinch hitters once, then tick the dates they will work. Only dates when their BDS ID is available are selected by default. You can change the available dates before saving.</p>
         <div class="ws-plan-stats" aria-label="Draft monthly commitments">
           <span><strong id="ws-plan-total">0</strong> total commitments</span>
           <span><strong id="ws-plan-normal-count">0</strong> regular agents</span>
@@ -3469,6 +3487,8 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
             <summary id="ws-picker-summary">Choose from roster</summary>
             <div class="ws-picker-body">
               <input type="search" id="ws-agent-search" aria-label="Search roster by agent name or ID" placeholder="Type an agent name or ID…" autocomplete="off" oninput="wsRenderPicker()">
+              <label id="ws-agent-team-wrap" class="ws-label" hidden>BDS ID team<select id="ws-agent-team-filter" onchange="wsRenderPicker()"><option value="ALL">Both Berbice &amp; Providence</option><option value="BB">Berbice</option><option value="PR">Providence</option></select></label>
+              <p id="ws-agent-availability" aria-live="polite"></p>
               <div id="ws-agent-options" class="ws-picker-options" role="group" aria-labelledby="ws-agent-picker-label"></div>
             </div>
           </details>
@@ -16494,7 +16514,7 @@ async function wsConnect(month){
     fresh.set(doc.id,{normal:wsRows(data,'normal'),pinch:wsRows(data,'pinch')});
    });
    wsDocs=fresh;wsDataReady=true;wsDataCached=snap.metadata.fromCache;wsError='';wsSyncStatus();wsRender();wsPlanWatchRemote();
-   if(wsEditor)wsUpdateFormState();
+   if(wsEditor){wsRenderPicker();wsUpdateFormState();}
   },err=>{if(gen!==wsGeneration)return;wsError=wsErrorText(err);wsDataReady=false;wsSyncStatus();wsRender();wsUpdateFormState();});
   wsDefaultsUnsub=db.collection('app_settings').doc('weekend_schedule_defaults').onSnapshot({includeMetadataChanges:true},snap=>{
    if(gen!==wsGeneration||!wsVisible())return;
@@ -16564,7 +16584,7 @@ function wsRender(){
  root.innerHTML='<div class="ws-week-list-head"><h3>'+wsEsc(wsMonthLabel(wsMonth))+' · '+weekends.length+' weekend'+(weekends.length===1?'':'s')+'</h3><div class="ws-week-controls"><button type="button" class="ws-btn" onclick="wsSetAllWeekends(true)">Expand all</button><button type="button" class="ws-btn" onclick="wsSetAllWeekends(false)">Collapse all</button></div></div><div class="ws-week-list">'+visible.map(week=>{
   const dates=week.dates.filter(date=>df==='ALL'||wsDay(date)===df),group=records.filter(r=>dates.includes(r.date)&&teams.includes(r.team)),counts=wsCounts(group),open=wsExpandedWeekends.has(week.key);
   return '<article class="ws-week-card"><div class="ws-week-head">'+wsWeekHeaderMarkup(week,counts,open)+'<button type="button" class="ws-btn ws-week-pdf" data-ws-export="'+tf+'" data-ws-weekend="'+week.key+'" aria-label="Export Weekend '+week.number+' PDF">Weekend PDF</button></div><div id="ws-week-panel-'+week.key+'" class="ws-week-days"'+(open?'':' hidden')+'>'+dates.map(date=>{
-   const c=wsCounts(group.filter(g=>g.date===date));return '<article class="ws-date-block"><div class="ws-date-head"><div><h3>'+wsEsc(wsDateLabel(date))+'</h3><p class="ws-muted">'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</p></div><button type="button" class="ws-btn" data-ws-export="'+tf+'" data-ws-date="'+date+'">Date PDF</button></div><div class="ws-team-grid">'+teams.map(team=>wsTeamMarkup(date,team)).join('')+'</div></article>';
+   const c=wsCounts(group.filter(g=>g.date===date));return '<article class="ws-date-block"><div class="ws-date-head"><div><h3>'+wsEsc(wsDateLabel(date))+'</h3><p class="ws-muted">'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</p></div><button type="button" class="ws-btn" data-ws-export="'+tf+'" data-ws-date="'+date+'">Date PDF</button></div>'+wsAvailableIdMarkup(date)+'<div class="ws-team-grid">'+teams.map(team=>wsTeamMarkup(date,team)).join('')+'</div></article>';
   }).join('')+'</div></article>';
  }).join('')+'</div>';
  wsUpdateButtons();
@@ -16614,9 +16634,12 @@ async function wsSaveDefaults(){
  }catch(e){if(gen===wsGeneration)wsEl('ws-default-status').textContent='Unable to save: '+wsErrorText(e);}
  finally{if(gen===wsGeneration)wsSetBusy(false);}
 }
-function wsRosterUpdated(){if(wsVisible()){wsUpdateButtons();if(wsEditor)wsRenderPicker();}}
-function wsRosterFor(team){
- return Object.values(ROSTER||{}).filter(a=>a&&a.userId&&a.name&&normalizeTeam(a.team)===team).sort((a,b)=>a.name.localeCompare(b.name)||String(a.userId).localeCompare(String(b.userId)));
+function wsRosterUpdated(){if(wsVisible()){wsRender();if(wsEditor)wsRenderPicker();}}
+function wsRosterFor(team,kind='normal'){
+ // The pinch hitter belongs to the selected schedule team, but the associated
+ // BDS ID may belong to either Berbice or Providence. Regular agents stay local.
+ const allowed=kind==='pinch'?WS_TEAMS:[team];
+ return Object.values(ROSTER||{}).filter(a=>a&&a.userId&&a.name&&allowed.includes(normalizeTeam(a.team))).sort((a,b)=>a.name.localeCompare(b.name)||String(a.userId).localeCompare(String(b.userId)));
 }
 function wsOpenEditor(date,team,kind,rowId=''){
  if(!wsCanEdit()||!rosterLoaded||!wsDates(wsMonth).includes(date)||!WS_TEAMS.includes(team)||!WS_KINDS.includes(kind))return;
@@ -16629,9 +16652,9 @@ function wsOpenEditor(date,team,kind,rowId=''){
  wsEl('ws-dialog-context').textContent=wsTeamLabel(team)+' · '+wsDateLabel(date);
  wsEl('ws-pinch-wrap').hidden=!pinch;wsEl('ws-pinch-name').required=pinch;wsEl('ws-pinch-name').value=row?.pinchName||'';
  if(pinch)wsPhPickerStart(team,row?.pinchName||'');
- wsEl('ws-agent-picker-label').textContent=pinch?'BDS agent being covered (optional until assigned)':multi?'Select one or more regular agents':'Select BDS agent';
+ wsEl('ws-agent-picker-label').textContent=pinch?'BDS ID / agent being covered — either team (optional)':multi?'Select one or more regular agents':'Select BDS agent';
  wsEl('ws-entry-time').value=row?.time||wsDefaultTime(team,date,kind);
- wsEl('ws-agent-search').value='';wsEl('ws-agent-picker').open=true;
+ wsEl('ws-agent-search').value='';wsEl('ws-agent-team-filter').value='ALL';wsEl('ws-agent-team-wrap').hidden=!pinch;wsEl('ws-agent-picker').open=true;
  wsEl('ws-save-entry').textContent=row?'Save changes':pinch?'Save pinch hitter':'Save selected agents';
  wsEl('ws-form-status').hidden=true;wsEl('ws-form-status').textContent='';
  wsRenderPicker();wsEl('ws-dialog').showModal();wsUpdateFormState();
@@ -16645,40 +16668,52 @@ function wsPickerSummary(){
  if(!wsEditor)return;
  const selected=[...wsSelected.values()];
  wsEl('ws-picker-summary').textContent=selected.length?selected.length+' selected — open roster':'Choose from roster';
- wsEl('ws-selected-list').textContent=selected.length?selected.map(a=>a.agentName+' ('+a.agentId+')').join(' · '):wsEditor.kind==='pinch'?'No BDS agent assigned yet.':'No agents selected.';
+ wsEl('ws-selected-list').textContent=selected.length?selected.map(a=>{
+  const team=ROSTER?.[a.agentId]?normalizeTeam(ROSTER[a.agentId].team):a.agentTeam;
+  return a.agentName+' ('+a.agentId+')'+(wsEditor.kind==='pinch'&&WS_TEAMS.includes(team)?' · '+wsTeamLabel(team):'');
+ }).join(' · '):wsEditor.kind==='pinch'?'No BDS agent assigned yet.':'No agents selected.';
 }
 function wsRenderPicker(){
  if(!wsEditor)return;
- const {team,kind,multi,rowId}=wsEditor,query=wsEl('ws-agent-search').value.trim().toLowerCase(),agents=wsRosterFor(team);
- const already=new Set(wsEditor.plan?[]:wsDoc(wsEditor.date,team).normal.filter(r=>r.rowId!==rowId).map(r=>r.agentId));
- const roster=new Map(agents.map(a=>[String(a.userId),{agentId:String(a.userId),agentName:a.name}]));
- for(const a of wsSelected.values())if(!roster.has(a.agentId))roster.set(a.agentId,a); // preserve saved historical IDs
- let options=kind==='pinch'&&!multi?'<label class="ws-option"><input type="radio" name="ws-agent-choice" data-agent-id="" '+(!wsSelected.size?'checked':'')+'><span>Not assigned yet</span><span>—</span></label>':'';
+ const {team,kind,multi}=wsEditor,query=wsEl('ws-agent-search').value.trim().toLowerCase(),agents=wsRosterFor(team,kind),idTeam=wsEl('ws-agent-team-filter').value||'ALL',dates=wsEditorDates(wsEditor),usage=new Map(dates.map(d=>[d,wsIdUsage(d,!!wsEditor.plan)]));
+ const roster=new Map(agents.map(a=>[String(a.userId),{agentId:String(a.userId),agentName:a.name,agentTeam:normalizeTeam(a.team)}]));
+ for(const a of wsSelected.values())if(!roster.has(a.agentId))roster.set(a.agentId,a); // retain the ID on an existing historical row if necessary
+ const available=new Map([...roster.values()].map(a=>[a.agentId,wsAvailableDates(a.agentId,wsEditor,usage)]));
+ const availableCount=agents.filter(a=>(kind!=='pinch'||idTeam==='ALL'||normalizeTeam(a.team)===idTeam)&&available.get(String(a.userId))?.length).length;
+ const total=agents.filter(a=>kind!=='pinch'||idTeam==='ALL'||normalizeTeam(a.team)===idTeam).length;
+ wsEl('ws-agent-availability').textContent=availableCount+' of '+total+' IDs '+(wsEditor.plan?'available on at least one '+wsDayLabel(wsEditor.planDay):'available on '+wsDateLabel(wsEditor.date))+'. IDs already used by regular agents or pinch hitters are filtered out.';
+ let options=kind==='pinch'&&!multi?'<label class="ws-option"><input type="radio" name="ws-agent-choice" data-agent-id="" '+(!wsSelected.size?'checked':'')+'><span>Not assigned yet</span><span>—</span></label>':'',shown=0;
  for(const a of roster.values()){
-  if(query&&!((a.agentName+' '+a.agentId).toLowerCase().includes(query)))continue;
-  const selected=wsSelected.has(a.agentId),disabled=kind==='normal'&&already.has(a.agentId)&&!selected;
-  options+='<label class="ws-option"><input type="'+(multi?'checkbox':'radio')+'" name="ws-agent-choice" data-agent-id="'+wsEsc(a.agentId)+'" '+(selected?'checked ':'')+(disabled?'disabled ':'')+'><span>'+wsEsc(a.agentName)+(disabled?' (already scheduled)':'')+'</span><span>'+wsEsc(a.agentId)+'</span></label>';
+  const teamLabel=WS_TEAMS.includes(a.agentTeam)?wsTeamLabel(a.agentTeam):'',free=available.get(a.agentId)||[],selected=wsSelected.has(a.agentId),original=a.agentId===wsEditor.original?.agentId;
+  if(kind==='pinch'&&idTeam!=='ALL'&&a.agentTeam!==idTeam&&!selected)continue;
+  if(query&&!((a.agentName+' '+a.agentId+(kind==='pinch'?' '+teamLabel:'')).toLowerCase().includes(query)))continue;
+  if(!free.length&&!selected&&!original)continue;
+  const disabled=!free.length&&!original&&!selected,availability=wsEditor.plan?'<small class="ws-availability-days">'+free.length+'/'+dates.length+' dates available'+(free.length&&free.length<dates.length?' · '+free.map(wsPlanDateShort).map(wsEsc).join(', '):'')+'</small>':!free.length?'<small class="ws-availability-days">ID already used on this date</small>':'';
+  options+='<label class="ws-option"><input type="'+(multi?'checkbox':'radio')+'" name="ws-agent-choice" data-agent-id="'+wsEsc(a.agentId)+'" '+(selected?'checked ':'')+(disabled?'disabled ':'')+'><span>'+wsEsc(a.agentName)+(kind==='pinch'&&teamLabel?' · '+wsEsc(teamLabel):'')+availability+'</span><span>'+wsEsc(a.agentId)+'</span></label>';shown++;
  }
- wsEl('ws-agent-options').innerHTML=options||'<p class="ws-empty">No matching agents in this team.</p>';
- wsPickerSummary();
+ if(!shown)options+='<p class="ws-empty">No matching available BDS IDs for these dates.</p>';
+ wsEl('ws-agent-options').innerHTML=options;wsPickerSummary();
 }
 function wsPickAgent(target){
  if(!wsEditor||wsBusy)return;
  const id=target.dataset.agentId;
  if(wsEditor.multi&&!target.checked)wsSelected.delete(id);
  else{
-  const found=wsRosterFor(wsEditor.team).find(a=>String(a.userId)===id),past=wsSelected.get(id),agent=found?{agentId:id,agentName:found.name}:past;
+  const found=wsRosterFor(wsEditor.team,wsEditor.kind).find(a=>String(a.userId)===id),past=wsSelected.get(id),agent=found?{agentId:id,agentName:found.name,agentTeam:normalizeTeam(found.team)}:past;
+  if(id&&(!agent||(!wsAvailableDates(id,wsEditor).length&&id!==wsEditor.original?.agentId))){
+   wsFormError('This BDS ID is already assigned or unavailable. Select another ID.');wsRenderPicker();return;
+  }
   if(!wsEditor.multi)wsSelected.clear();
   if(agent)wsSelected.set(id,agent);
  }
- wsPickerSummary();wsUpdateFormState();
+ wsEl('ws-form-status').hidden=true;wsPickerSummary();wsUpdateFormState();
 }
 function wsUpdateFormState(){
  if(!wsEditor)return;
  wsEl('ws-save-entry').disabled=!wsCanEdit()||(wsEditor.kind==='normal'&&!wsSelected.size);
  wsEl('ws-pinch-name').disabled=wsBusy;wsEl('ws-entry-time').disabled=wsBusy;
  if(wsEditor.kind==='pinch')wsPhUpdateButtons();
- wsEl('ws-agent-search').disabled=wsBusy;
+ wsEl('ws-agent-search').disabled=wsBusy;wsEl('ws-agent-team-filter').disabled=wsBusy;
 }
 function wsFormError(msg){const el=wsEl('ws-form-status');el.hidden=false;el.dataset.state='error';el.textContent=msg;}
 function wsNewId(){return db.collection('weekend_schedules').doc().id;}
@@ -16693,7 +16728,9 @@ async function wsMutate(editor,makeChange){
    const ref=db.collection('weekend_schedules').doc(wsKey(editor.date,editor.team)),snap=await tx.get(ref),data=snap.data()||{};
    const lists={normal:wsRows(data,'normal'),pinch:wsRows(data,'pinch')},prior={normal:lists.normal.map(r=>({...r})),pinch:lists.pinch.map(r=>({...r}))};
    makeChange(lists);
-   const month=editor.date.slice(0,7),projections=await wsAgentPrepareChange(tx,month,[{key:wsKey(editor.date,editor.team),prior,doc:{date:editor.date,team:editor.team,...lists}}]);
+   const month=editor.date.slice(0,7),changes=[{key:wsKey(editor.date,editor.team),prior,doc:{date:editor.date,team:editor.team,...lists}}];
+   await wsValidateIdTransaction(tx,changes);
+   const projections=await wsAgentPrepareChange(tx,month,changes);
    if(gen!==wsGeneration||!wsCan())throw Error('Schedule changed. Try again.');
    tx.set(ref,{month,date:editor.date,team:editor.team,normal:lists.normal,pinch:lists.pinch,updatedBy:user.username,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
    wsAgentProjectionWrite(tx,projections);
@@ -16707,8 +16744,9 @@ async function wsSubmit(event){
  if(!wsValidTime(time)){wsFormError('Select a valid schedule time.');return;}
  if(pinch&&(!name||name.length>120)){wsFormError('Enter the pinch hitter’s full name (1–120 characters).');return;}
  if(!pinch&&!agents.length){wsFormError('Select at least one regular agent.');return;}
- const active=new Map(wsRosterFor(editor.team).map(a=>[String(a.userId),a.name]));
- if(agents.some(a=>!active.has(a.agentId)&&a.agentId!==editor.original?.agentId)){wsFormError('An agent is no longer active in this team. Refresh the roster and select again.');return;}
+ const active=new Map(wsRosterFor(editor.team,editor.kind).map(a=>[String(a.userId),a.name]));
+ if(agents.some(a=>!active.has(a.agentId)&&a.agentId!==editor.original?.agentId)){wsFormError(pinch?'The selected BDS ID is no longer active in Berbice or Providence. Refresh the roster and select again.':'An agent is no longer active in this team. Refresh the roster and select again.');return;}
+ if(!editor.plan&&agents.some(a=>a.agentId!==editor.original?.agentId&&!wsAvailableDates(a.agentId,editor).length)){wsFormError('This BDS ID is already assigned on the selected date. Select an available ID.');wsRenderPicker();return;}
  const chosen=agents.map(a=>({...a,agentName:active.get(a.agentId)||a.agentName}));
  const newRows=(pinch?[chosen[0]||{agentId:'',agentName:''}]:chosen).map(a=>({
   rowId:editor.rowId||wsNewId(),agentId:a.agentId,agentName:a.agentName,pinchName:pinch?name:'',time,campaign:editor.original?.campaign||'BDS CR'
@@ -16947,7 +16985,7 @@ function wsPlanUpdateButtons(){
  if(!wsPlan)return;
  const can=wsCanEdit();
  wsEl('ws-plan-save').disabled=!can||!wsPlan.dirty;
- wsEl('ws-plan-groups').querySelectorAll('button,input').forEach(el=>el.disabled=!can);
+ wsEl('ws-plan-groups').querySelectorAll('button,input').forEach(el=>el.disabled=!can||el.dataset.idUnavailable==='true');
 }
 function wsPlanMarkDirty(){
  if(!wsPlan)return;wsPlan.dirty=true;wsPlanUpdateCounts();wsPlanUpdateButtons();
@@ -16972,8 +17010,8 @@ function wsPlanRender(){
    (rows.length?rows.map(row=>{
     const pid=wsEsc(row.planId),person=pinch?'<div class="ws-plan-person">'+wsEsc(row.pinchName)+'</div><div class="ws-muted">'+(row.agentId?wsEsc(row.agentName+' · '+row.agentId):'BDS agent not assigned')+'</div>':'<div class="ws-plan-person">'+wsEsc(row.agentName)+'</div><div class="ws-muted">ID: '+wsEsc(row.agentId)+'</div>';
     return '<tr><td>'+person+'</td><td class="ws-plan-time"><input type="time" data-plan-time="'+pid+'" value="'+wsEsc(row.time)+'" aria-label="Schedule time for '+wsEsc(pinch?row.pinchName:row.agentName)+'" required></td>'+
-    dates.map(d=>'<td class="ws-plan-date"><input type="checkbox" data-plan-date="'+d+'" data-plan-id="'+pid+'" aria-label="'+wsEsc((pinch?row.pinchName:row.agentName)+' on '+wsDateLabel(d))+'" '+(row.dates.has(d)?'checked':'')+'></td>').join('')+
-    '<td><div class="ws-row-actions"><button type="button" class="ws-btn" data-plan-action="all" data-plan-id="'+pid+'">All dates</button><button type="button" class="ws-btn" data-plan-action="edit" data-plan-id="'+pid+'">Edit</button><button type="button" class="ws-btn danger" data-plan-action="remove" data-plan-id="'+pid+'">Remove</button></div></td></tr>';
+    dates.map(d=>wsPlanDateCell(row,d,pid,pinch?row.pinchName:row.agentName)).join('')+
+    '<td><div class="ws-row-actions"><button type="button" class="ws-btn" data-plan-action="all" data-plan-id="'+pid+'">All available</button><button type="button" class="ws-btn" data-plan-action="edit" data-plan-id="'+pid+'">Edit</button><button type="button" class="ws-btn danger" data-plan-action="remove" data-plan-id="'+pid+'">Remove</button></div></td></tr>';
    }).join(''):'<tr><td colspan="'+(dates.length+3)+'" class="ws-empty">No '+(pinch?'pinch hitters':'regular agents')+' selected. Add them once for the entire month.</td></tr>')+'</tbody></table></div>';
   }).join('')+'</section>';
  })).join('');
@@ -16990,9 +17028,9 @@ function wsPlanOpenEditor(team,day,kind,planId=''){
  wsEl('ws-dialog-context').textContent=wsTeamLabel(team)+' · '+wsDayLabel(day)+'s · '+wsMonthLabel(wsMonth);
  wsEl('ws-pinch-wrap').hidden=!pinch;wsEl('ws-pinch-name').required=pinch;wsEl('ws-pinch-name').value=row?.pinchName||'';
  if(pinch)wsPhPickerStart(team,row?.pinchName||'');
- wsEl('ws-agent-picker-label').textContent=pinch?'BDS agent being covered (optional until assigned)':row?'Select BDS agent':'Select one or more regular agents';
+ wsEl('ws-agent-picker-label').textContent=pinch?'BDS ID / agent being covered — either team (optional)':row?'Select BDS agent':'Select one or more regular agents';
  wsEl('ws-entry-time').value=row?.time||wsDefaultTime(team,date,kind);
- wsEl('ws-agent-search').value='';wsEl('ws-agent-picker').open=true;
+ wsEl('ws-agent-search').value='';wsEl('ws-agent-team-filter').value='ALL';wsEl('ws-agent-team-wrap').hidden=!pinch;wsEl('ws-agent-picker').open=true;
  wsEl('ws-save-entry').textContent=row?'Update monthly draft':pinch?'Add pinch hitter to month':'Add selected agents to month';
  wsEl('ws-form-status').hidden=true;wsEl('ws-form-status').textContent='';
  wsRenderPicker();wsEl('ws-dialog').showModal();wsUpdateFormState();
@@ -17000,21 +17038,29 @@ function wsPlanOpenEditor(team,day,kind,planId=''){
 function wsPlanEditorSubmit(editor,rows){
  if(!wsPlan||wsPlan.month!==wsMonth)throw Error('Open the month planner again.');
  const group=wsPlan.groups[wsPlanKey(editor.team,editor.planDay,editor.kind)],dates=wsPlanDateList(editor.planDay);
- let added=0,skipped=0;
+ let changed=0,skippedDates=0;
  if(editor.planId){
   const item=wsPlanFind(editor.planId);if(!item)throw Error('This draft row no longer exists.');
-  const row=rows[0];Object.assign(item.row,row); // preserve selected dates and original date-specific IDs
+  const row=rows[0],oldId=item.row.agentId,oldDates=[...item.row.dates],free=new Set(wsAvailableDates(row.agentId,editor));
+  // Retain existing dates when editing the same ID, even on a legacy conflict.
+  // A different ID may only be used on currently selected dates where it is free.
+  const chosenDates=oldId===row.agentId?oldDates:oldDates.filter(d=>free.has(d));
+  if(oldDates.length&&!chosenDates.length)throw Error('The newly selected ID is not available on any of this row’s checked dates. Choose a different ID.');
+  skippedDates+=oldDates.length-chosenDates.length;Object.assign(item.row,row);item.row.dates=new Set(chosenDates);changed++;
  }else{
   for(const row of rows){
-   // Identical rows can be combined by using the existing row's date checkboxes.
-   const duplicate=group.find(x=>wsPlanIdentity(x,editor.kind)===wsPlanIdentity(row,editor.kind)&&x.agentId===row.agentId&&x.time===row.time);
-   if(duplicate){skipped++;continue;}
-   group.push({...row,planId:wsPlanNewId(),dates:new Set(dates),sourceIds:new Map()});added++;
+   const free=new Set(wsAvailableDates(row.agentId,editor)),identity=wsPlanIdentity(row,editor.kind);
+   const duplicate=group.find(x=>wsPlanIdentity(x,editor.kind)===identity&&x.agentId===row.agentId&&x.time===row.time);
+   const chosenDates=dates.filter(d=>free.has(d)&&!group.some(x=>x!==duplicate&&wsPlanIdentity(x,editor.kind)===identity&&x.dates.has(d)));
+   skippedDates+=dates.length-chosenDates.length;
+   if(!chosenDates.length)continue;
+   if(duplicate){for(const d of chosenDates)duplicate.dates.add(d);changed++;}
+   else{group.push({...row,planId:wsPlanNewId(),dates:new Set(chosenDates),sourceIds:new Map()});changed++;}
   }
  }
- if(editor.planId||added)wsPlanMarkDirty();
- wsPlanRender();wsCloseDialog(true);
- if(skipped)wsPlanStatus(skipped+' matching worker(s) already in this monthly list. Tick the dates on their existing row.');
+ if(!changed)throw Error('No unscheduled, available dates were found for these selections.');
+ wsPlanMarkDirty();wsPlanRender();wsCloseDialog(true);
+ if(skippedDates)wsPlanStatus('Draft updated. '+skippedDates+' occupied or already scheduled date selection(s) were left unchecked. Review the available dates before saving.');
 }
 function wsPlanBuild(){
  if(!wsPlan||wsPlan.month!==wsMonth)throw Error('Open the month planner again.');
@@ -17026,7 +17072,7 @@ function wsPlanBuild(){
    if(!wsValidTime(row.time))throw Error('Choose a valid time for '+(kind==='normal'?row.agentName:row.pinchName)+'.');
    if(kind==='normal'&&(!row.agentId||!row.agentName))throw Error('Select a valid agent.');
    if(kind==='pinch'&&!String(row.pinchName||'').trim())throw Error('Enter the full name of the pinch hitter.');
-   const active=new Map(wsRosterFor(team).map(a=>[String(a.userId),a.name]));
+   const active=new Map(wsRosterFor(team,kind).map(a=>[String(a.userId),a.name]));
    for(const date of row.dates){
     const doc=next.get(wsKey(date,team));
     if(!doc||wsDay(date)!==day)throw Error('An invalid date was selected.');
@@ -17035,10 +17081,14 @@ function wsPlanBuild(){
     const base=wsPlan.baseline.get(wsKey(date,team))[kind];
     const old=base.find(r=>r.rowId===row.sourceIds.get(date));
     // Allow retained historical IDs, but do not apply an inactive or moved agent to new dates.
-    if(row.agentId&&!active.has(row.agentId)&&old?.agentId!==row.agentId)throw Error(row.agentName+' is no longer an active agent in '+wsTeamLabel(team)+'. Untick new dates or select another agent.');
+    if(row.agentId&&!active.has(row.agentId)&&old?.agentId!==row.agentId)throw Error(row.agentName+' is no longer an active agent in '+(kind==='pinch'?'Berbice or Providence':wsTeamLabel(team))+'. Untick new dates or select another agent.');
     list.push({rowId:old?.rowId||wsNewId(),agentId:row.agentId,agentName:row.agentName,pinchName:row.pinchName,time:row.time,campaign:row.campaign||'BDS CR'});
    }
   }
+ }
+ for(const date of wsDates(wsMonth)){
+  const before=WS_TEAMS.map(team=>({team,...wsPlan.baseline.get(wsKey(date,team))})),after=WS_TEAMS.map(team=>next.get(wsKey(date,team)));
+  wsAssertIdChanges(date,before,after);
  }
  const changes=[];
  for(const [key,doc] of next){
@@ -17073,6 +17123,7 @@ async function wsPlanSave(){
     const latest=snapshots[i].data()||{},lists={normal:wsRows(latest,'normal'),pinch:wsRows(latest,'pinch')};
     if(!wsPlanEqualLists(lists,changes[i].prior))throw Error('Another administrator changed '+wsTeamLabel(changes[i].doc.team)+' on '+wsDateLabel(changes[i].doc.date)+'. No monthly changes were saved. Reopen the planner to load the latest schedule.');
    }
+   await wsValidateIdTransaction(tx,changes);
    const projections=await wsAgentPrepareChange(tx,month,changes);
    if(gen!==wsGeneration||month!==wsMonth||!wsCan())throw Error('Schedule or admin session changed. Open the planner again.');
    for(let i=0;i<changes.length;i++){
@@ -17092,7 +17143,9 @@ wsEl('ws-plan-groups').addEventListener('change',e=>{
  const item=wsPlanFind(el.dataset.planId||el.dataset.planTime||'');if(!item)return;
  if(el.dataset.planDate){
   if(!wsPlanDateList(item.day).includes(el.dataset.planDate))return;
+  if(el.checked&&!wsPlanIdAvailable(item.row,el.dataset.planDate)){el.checked=false;wsPlanStatus('This BDS ID is already assigned on '+wsDateLabel(el.dataset.planDate)+'.','error');return;}
   if(el.checked)item.row.dates.add(el.dataset.planDate);else item.row.dates.delete(el.dataset.planDate);
+  wsPlanMarkDirty();wsPlanRender();return;
  }else if(el.dataset.planTime)item.row.time=el.value;
  wsPlanMarkDirty();
 });
@@ -17101,7 +17154,7 @@ wsEl('ws-plan-groups').addEventListener('click',e=>{
  const action=el.dataset.planAction;
  if(action==='add'){wsPlanOpenEditor(el.dataset.team,el.dataset.day,el.dataset.kind);return;}
  const item=wsPlanFind(el.dataset.planId||'');if(!item)return;
- if(action==='all')item.row.dates=new Set(wsPlanDateList(item.day));
+ if(action==='all')item.row.dates=new Set([...item.row.dates,...wsPlanAvailableDatesForRow(item.row,item.day)]);
  else if(action==='remove'){item.group.splice(item.index,1);}
  else if(action==='edit'){wsPlanOpenEditor(item.team,item.day,item.kind,item.row.planId);return;}
  wsPlanMarkDirty();wsPlanRender();
@@ -17471,6 +17524,97 @@ wsEl('ws-ph-list').addEventListener('click',event=>{
  if(button.dataset.phAction==='edit')wsPhEdit(button.dataset.phId);
  else if(button.dataset.phAction==='archive'||button.dataset.phAction==='restore')wsPhSetActive(button.dataset.phId,button.dataset.phAction==='restore');
 });
+
+// Availability is per calendar date, across both teams. A BDS ID is occupied
+// by either a regular commitment or an assigned pinch hitter; unassigned
+// pinch hitters do not occupy an ID.
+function wsIdUsage(date,draft=false){
+ const uses=new Map(),append=(id,entry)=>{
+  id=String(id||'').trim();if(!id)return;
+  if(!uses.has(id))uses.set(id,[]);uses.get(id).push(entry);
+ };
+ for(const team of WS_TEAMS)for(const kind of WS_KINDS){
+  if(draft&&wsPlan){
+   for(const row of wsPlan.groups[wsPlanKey(team,wsDay(date),kind)]||[]){
+    if(row.dates.has(date))append(row.agentId,{team,kind,planId:row.planId,name:kind==='pinch'?row.pinchName:row.agentName});
+   }
+  }else{
+   for(const row of wsDoc(date,team)[kind])append(row.agentId,{team,kind,rowId:row.rowId,name:kind==='pinch'?row.pinchName:row.agentName});
+  }
+ }
+ return uses;
+}
+function wsIdIsOwnUse(use,editor){
+ if(!editor)return false;
+ return editor.plan?!!editor.planId&&use.planId===editor.planId:!!editor.rowId&&use.rowId===editor.rowId&&use.team===editor.team&&use.kind===editor.kind;
+}
+function wsIdIsAvailable(agentId,date,editor=null,usage=null){
+ const id=String(agentId||'').trim();if(!id)return true;
+ const uses=(usage||wsIdUsage(date,!!editor?.plan)).get(id)||[];
+ return uses.every(use=>wsIdIsOwnUse(use,editor));
+}
+function wsEditorDates(editor){
+ return editor?.plan?wsPlanDateList(editor.planDay):editor?.date?[editor.date]:[];
+}
+function wsAvailableDates(agentId,editor,usageByDate=null){
+ return wsEditorDates(editor).filter(date=>wsIdIsAvailable(agentId,date,editor,usageByDate?.get(date)));
+}
+function wsAvailableIdMarkup(date){
+ const usage=wsIdUsage(date),teams=WS_TEAMS.map(team=>{
+  const agents=wsRosterFor(team),free=agents.filter(a=>!usage.has(String(a.userId))),regular=agents.filter(a=>(usage.get(String(a.userId))||[]).some(u=>u.kind==='normal')),linked=agents.filter(a=>(usage.get(String(a.userId))||[]).some(u=>u.kind==='pinch'));
+  return {team,free,regular:regular.length,linked:linked.length};
+ });
+ const count=teams.reduce((n,t)=>n+t.free.length,0);
+ const available=rosterLoaded?count+' available ID'+(count===1?'':'s'):'Loading roster…';
+ return '<details class="ws-id-availability"><summary>Available BDS IDs · '+available+(rosterLoaded?' (Berbice '+teams[0].free.length+' / Providence '+teams[1].free.length+')':'')+'</summary>'+
+ '<p class="ws-muted">Free IDs are not scheduled as regular agents and are not assigned to a pinch hitter on this date. Both teams are checked.</p><div class="ws-id-availability-grid">'+teams.map(t=>'<section><h5>'+wsTeamLabel(t.team)+' · '+t.free.length+' available</h5><p class="ws-muted">'+t.regular+' regular scheduled · '+t.linked+' IDs used by pinch hitters</p><div class="ws-id-free-list">'+(t.free.length?t.free.map(a=>'<div class="ws-id-free-row"><span>'+wsEsc(a.name)+'</span><strong>'+wsEsc(a.userId)+'</strong></div>').join(''):'<p class="ws-empty">'+(rosterLoaded?'No free IDs.':'Roster loading…')+'</p>')+'</div></section>').join('')+'</div></details>';
+}
+function wsIdConflictMap(records){
+ const map=new Map();
+ for(const record of records)for(const kind of WS_KINDS)for(const row of record[kind]||[]){
+  const id=String(row.agentId||'').trim();if(!id)continue;
+  if(!map.has(id))map.set(id,[]);
+  map.get(id).push({identity:record.team+'|'+kind+'|'+row.rowId,name:row.agentName||id,kind,team:record.team});
+ }
+ return map;
+}
+function wsAssertIdChanges(date,before,after){
+ const old=wsIdConflictMap(before),next=wsIdConflictMap(after);
+ for(const [id,uses] of next){
+  if(uses.length<2)continue;
+  const prior=old.get(id)||[],oldIdentities=prior.map(r=>r.identity).sort(),newIdentities=uses.map(r=>r.identity).sort();
+  // Permit an unchanged legacy overlap so unrelated edits can still be made.
+  // Never permit a new overlap or replacing a conflicting use with another row.
+  if(newIdentities.length<=oldIdentities.length&&newIdentities.every(k=>oldIdentities.includes(k)))continue;
+  throw Error('BDS ID '+id+' ('+uses[0].name+') is already assigned on '+wsDateLabel(date)+'. Select an available ID or remove the other commitment first.');
+ }
+}
+async function wsValidateIdTransaction(tx,changes){
+ const byKey=new Map(changes.map(c=>[c.key,c])),dates=[...new Set(changes.map(c=>c.doc.date))];
+ for(const date of dates){
+  const before=[],after=[];
+  for(const team of WS_TEAMS){
+   const key=wsKey(date,team),change=byKey.get(key);
+   if(change){before.push({team,...change.prior});after.push({team,...change.doc});}
+   else{
+    const snap=await tx.get(db.collection('weekend_schedules').doc(key)),data=snap.data()||{},record={team,normal:wsRows(data,'normal'),pinch:wsRows(data,'pinch')};
+    before.push(record);after.push(record);
+   }
+  }
+  wsAssertIdChanges(date,before,after);
+ }
+}
+function wsPlanIdAvailable(row,date){
+ return wsIdIsAvailable(row.agentId,date,{plan:true,planId:row.planId});
+}
+function wsPlanAvailableDatesForRow(row,day){
+ return wsPlanDateList(day).filter(date=>wsPlanIdAvailable(row,date));
+}
+function wsPlanDateCell(row,date,pid,person){
+ const checked=row.dates.has(date),free=wsPlanIdAvailable(row,date),blocked=!free&&!checked;
+ const title=free?'Available':checked?'ID also assigned elsewhere; untick to resolve':'ID already assigned on this date';
+ return '<td class="ws-plan-date'+(!free?' ws-plan-id-conflict':'')+'" title="'+wsEsc(title)+'"><input type="checkbox" data-plan-date="'+date+'" data-plan-id="'+pid+'" '+(blocked?'data-id-unavailable="true" disabled ':'')+'aria-label="'+wsEsc(person+' on '+wsDateLabel(date)+' ('+title+')')+'" '+(checked?'checked':'')+'>'+(blocked?'<small class="ws-unavailable-mark">Used</small>':!free?'<small class="ws-unavailable-mark">Conflict</small>':'')+'</td>';
+}
 
 </script>
 </body>
