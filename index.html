@@ -30,7 +30,7 @@ const auth = firebase.auth();
 // Update this string every time you deploy a new version.
 // The Firestore doc settings/app_version { v: "..." } must match.
 // When they differ, a reload banner appears for all logged-in users.
-const APP_VERSION = '2026-12-29-weekend-pinch-directory-r6';
+const APP_VERSION = '2026-12-29-weekend-upcoming-month-r7';
 
 // Dark theme only.
 document.documentElement.setAttribute('data-theme', 'dark');
@@ -3371,7 +3371,7 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
         </div>
         <section id="ws-schedule-view" class="ws-tab-panel" role="tabpanel" aria-labelledby="ws-ph-tab-schedule">
         <div class="ws-head">
-          <div><h2>Weekend Schedule</h2><p class="ws-muted">Select a month, then open a numbered weekend to manage its Saturday and Sunday commitments.</p></div>
+          <div><h2>Weekend Schedule</h2><p class="ws-muted">The month defaults to the upcoming weekend. Open a numbered weekend to manage its Saturday and Sunday commitments.</p></div>
           <div class="ws-actions"><button type="button" class="ws-btn primary" id="ws-plan-open" onclick="wsPlanOpen()" disabled>＋ Create / Edit Full Month Schedule</button><button type="button" class="ws-btn" onclick="wsReload()">↻ Refresh</button></div>
         </div>
         <div id="ws-status" class="ws-status" role="status" aria-live="polite">Connecting to Firebase…</div>
@@ -16447,11 +16447,19 @@ function wsStop(clear=false){
  wsEl('ws-unique').textContent='';
 }
 function wsCheckAccess(){if(!wsVisible()&&(wsUnsub||wsDefaultsUnsub||wsEditor||wsPlan))wsStop();}
+// Open the planning month that contains the next upcoming weekend work date,
+ // not necessarily the calendar month containing today. Preserve a manual choice.
+function wsDefaultPlanningMonth(today=getTodayGY()){
+ const weekend=wsAgentUpcomingWeekend(today);
+ const next=weekend.find(date=>date>=today)||weekend[0]||today;
+ const month=String(next).slice(0,7);
+ return wsValidMonth(month)?month:String(today).slice(0,7);
+}
 function wsOpen(){
  if(!wsVisible())return;
  const session=String(currentUser.username||currentUser.id);
  if(wsSessionKey!==session){wsStop(true);wsSessionKey=session;}
- if(!wsValidMonth(wsMonth))wsMonth=getTodayGY().slice(0,7);
+ if(!wsValidMonth(wsMonth))wsMonth=wsDefaultPlanningMonth();
  wsEl('ws-month').value=wsMonth;
  if(!wsUnsub||!wsDefaultsUnsub)wsConnect(wsMonth);
  else{wsSyncStatus();wsRender();}
@@ -16467,7 +16475,7 @@ function wsChangeMonth(){
 function wsReload(){
  if(!wsVisible()||wsBusy)return;
  if(wsDefaultsDirty&&!confirm('Discard unsaved default time edits?'))return;
- wsConnect(wsMonth||getTodayGY().slice(0,7));
+ wsConnect(wsMonth||wsDefaultPlanningMonth());
  if(!rosterLoaded)loadRoster().then(()=>wsRosterUpdated());
 }
 async function wsConnect(month){
