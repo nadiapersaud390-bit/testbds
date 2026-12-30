@@ -2481,6 +2481,43 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 .ws-subnav .ws-btn[aria-selected="true"]{color:#071628;background:#60a5fa;border-color:#60a5fa;}
 .ws-tab-panel{display:grid;gap:16px;min-width:0;}
 .ws-tab-panel[hidden]{display:none!important;}
+
+/* Saturday minimum rotation */
+.ws-rotation-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:9px;padding:11px;border:1px solid #2b3c59;border-radius:10px;background:var(--surface);}
+.ws-rotation-toolbar label{flex:1 1 145px;min-width:0;}
+.ws-rotation-month-nav{display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+.ws-rotation-month-nav .ws-btn{min-height:36px;}
+.ws-rotation-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;}
+.ws-rotation-kpi{padding:11px 13px;border:1px solid #2b3c59;border-radius:10px;background:var(--surface);display:grid;gap:4px;}
+.ws-rotation-kpi strong{font-size:1.55rem;font-variant-numeric:tabular-nums;color:var(--accent2);line-height:1.2;}
+.ws-rotation-kpi span{font-size:.74rem;color:#c1cde1;font-weight:700;}
+.ws-rotation-kpi.is-met strong{color:#5ee6b2;}
+.ws-rotation-kpi.is-track strong{color:#85b9ff;}
+.ws-rotation-kpi.is-short strong{color:#ff9b9b;}
+.ws-rotation-list{display:grid;gap:13px;}
+.ws-rotation-team{border:1px solid #2b3c59;border-radius:12px;padding:10px;background:var(--surface);}
+.ws-rotation-team-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 8px;}
+.ws-rotation-team-head h3{font-size:.97rem;color:var(--accent2);}
+.ws-rotation-table{min-width:850px;table-layout:auto;}
+.ws-rotation-table th:not(:first-child),.ws-rotation-table td:not(:first-child){text-align:center;}
+.ws-rotation-table th,.ws-rotation-table td{padding:7px 8px;font-size:.75rem;}
+.ws-rotation-date{min-width:78px;white-space:nowrap;}
+.ws-rotation-person{min-width:150px;}
+.ws-rotation-person strong,.ws-rotation-person small,.ws-rotation-review,.ws-rotation-other-team{display:block;}
+.ws-rotation-person small,.ws-rotation-review,.ws-rotation-other-team{font-size:.67rem;color:#a7b7ce;margin-top:3px;}
+.ws-rotation-empty{color:#6d809c;}
+.ws-rotation-number{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ws-rotation-number strong.is-met{color:#6ee7b7;}
+.ws-rotation-status-badge{display:inline-block;white-space:nowrap;border:1px solid #38506c;border-radius:5px;padding:3px 6px;line-height:1.2;color:#bbd6f7;background:#142337;font-size:.68rem;font-weight:700;}
+.ws-rotation-status-badge.is-present{border-color:#286354;background:#12342e;color:#85e5bd;}
+.ws-rotation-status-badge.is-late,.ws-rotation-status-badge.is-unmarked{border-color:#7b6338;background:#352b19;color:#f5d58c;}
+.ws-rotation-status-badge.is-absent{border-color:#85474d;background:#3a202b;color:#ffb1b1;}
+.ws-rotation-status-badge.is-cancelled,.ws-rotation-status-badge.is-history{border-color:#3b4659;background:#202938;color:#a8b6ca;}
+.ws-rotation-picker-note{display:block;color:#aabed9;font-size:.72rem;margin-top:2px;}
+.ws-rotation-picker-note.is-short{color:#ffbf9e;}
+.ws-rotation-picker-note.is-met{color:#85e5bd;}
+@media(max-width:760px){.ws-rotation-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.ws-rotation-toolbar label{flex-basis:135px;}.ws-rotation-team{padding:7px;}}
+
 .ws-ph-form{display:grid;gap:12px;padding:14px;border:1px solid #2b3c59;border-radius:12px;background:var(--surface);}
 .ws-ph-form h3,.ws-ph-team h3{font-size:.98rem;color:var(--text);}
 .ws-ph-form-grid{display:grid;grid-template-columns:minmax(200px,1.6fr) minmax(130px,.8fr) auto;align-items:end;gap:10px;}
@@ -3516,6 +3553,7 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
           <button id="ws-ph-tab-schedule" class="ws-btn" type="button" role="tab" aria-selected="true" aria-controls="ws-schedule-view" onclick="wsPhSwitchView('schedule')">Weekend Schedule</button>
           <button id="ws-ph-tab-directory" class="ws-btn" type="button" role="tab" aria-selected="false" aria-controls="ws-ph-directory-view" onclick="wsPhSwitchView('directory')">Pinch Hitters</button>
           <button id="ws-ph-tab-operations" class="ws-btn" type="button" role="tab" aria-selected="false" aria-controls="ws-operations-view" onclick="wsPhSwitchView('operations')">Staffing &amp; Fairness</button>
+          <button id="ws-ph-tab-rotation" class="ws-btn" type="button" role="tab" aria-selected="false" aria-controls="ws-rotation-view" onclick="wsPhSwitchView('rotation')">Saturday Rotation</button>
           <button id="ws-ph-tab-audit" class="ws-btn" type="button" role="tab" aria-selected="false" aria-controls="ws-audit-view" onclick="wsPhSwitchView('audit')">Change History</button>
         </div>
         <section id="ws-schedule-view" class="ws-tab-panel" role="tabpanel" aria-labelledby="ws-ph-tab-schedule">
@@ -3577,6 +3615,29 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
           <section class="ws-ops-block"><h3>Coverage by date and team</h3><p id="ws-coverage-summary" class="ws-muted"></p><div id="ws-coverage-list"></div></section>
           <section class="ws-ops-block"><h3>Monthly worker distribution</h3><p class="ws-muted">Weekends count distinct Saturday/Sunday pairs. Present / late counts are separate from scheduled coverage. Active roster members with no commitments are included.</p>
           <div class="ws-ops-filters"><label>Team<select id="ws-fairness-team" onchange="wsOpsRender()"><option value="ALL">Both teams</option><option value="BB">Berbice</option><option value="PR">Providence</option></select></label><label>Worker type<select id="ws-fairness-kind" onchange="wsOpsRender()"><option value="normal">Regular agents</option><option value="pinch">Pinch hitters</option><option value="ALL">All workers</option></select></label><label>Distribution<select id="ws-fairness-scope" onchange="wsOpsRender()"><option value="ALL">All workers</option><option value="NONE">No scheduled weekends</option><option value="MULTI">Multiple scheduled weekends</option><option value="WORKNONE">No worked weekends recorded</option><option value="WORKMULTI">Multiple worked weekends</option></select></label></div><p id="ws-fairness-summary" class="ws-muted"></p><div id="ws-fairness-list"></div></section>
+        </section>
+        <section id="ws-rotation-view" class="ws-tab-panel" role="tabpanel" aria-labelledby="ws-ph-tab-rotation" hidden>
+          <div class="ws-head">
+            <div><h2>Saturday Rotation</h2><p class="ws-muted">Every regular BDS agent must work at least 2 Saturdays per month.</p></div>
+            <button id="ws-rotation-refresh" class="ws-btn" type="button" onclick="wsReload()">↻ Refresh</button>
+          </div>
+          <div class="ws-rotation-toolbar">
+            <label class="ws-label">Month<input id="ws-rotation-month" type="month" min="2000-01" max="2099-12" onchange="wsRotationChangeMonth(this.value)"></label>
+            <div class="ws-rotation-month-nav"><button id="ws-rotation-prev" class="ws-btn" type="button" onclick="wsRotationShift(-1)">‹ Previous month</button><button id="ws-rotation-next" class="ws-btn" type="button" onclick="wsRotationShift(1)">Next month ›</button></div>
+            <label class="ws-label">Team<select id="ws-rotation-team" onchange="wsRotationRender()"><option value="ALL">Both teams</option><option value="BB">Berbice</option><option value="PR">Providence</option></select></label>
+            <label class="ws-label">Rotation status<select id="ws-rotation-filter" onchange="wsRotationRender()"><option value="ALL">All agents</option><option value="SHORT">Need more / review</option><option value="MET">Worked at least 2</option><option value="ONTRACK">On track</option><option value="UNMARKED">Past attendance not marked</option><option value="NONE">No scheduled Saturdays</option><option value="HISTORY">Historical agents</option></select></label>
+            <label class="ws-label">Search by name or ID<input id="ws-rotation-search" type="search" autocomplete="off" placeholder="Search agents…" oninput="wsRotationRender()"></label>
+          </div>
+          <div id="ws-rotation-status" class="ws-status" role="status" aria-live="polite">Waiting for saved schedule…</div>
+          <div class="ws-rotation-kpis" aria-label="Rotation summary for selected team">
+            <div class="ws-rotation-kpi"><strong id="ws-rotation-agents">—</strong><span>Current regular agents</span></div>
+            <div class="ws-rotation-kpi is-met"><strong id="ws-rotation-met">—</strong><span>Worked at least 2</span></div>
+            <div class="ws-rotation-kpi is-track"><strong id="ws-rotation-ontrack">—</strong><span>On track</span></div>
+            <div class="ws-rotation-kpi is-short"><strong id="ws-rotation-short">—</strong><span>Need more / review</span></div>
+          </div>
+          <p class="ws-muted">Worked means attendance marked Present or Late. Scheduled includes active commitments; Sundays, pinch hitters, absences and cancellations do not count toward the worked target. On track means worked Saturdays plus upcoming assignments reach 2. Past unmarked attendance must be verified. Previous months use the current roster plus any historical regular agents recorded that month.</p>
+          <p id="ws-rotation-summary" class="ws-muted" aria-live="polite"></p>
+          <div id="ws-rotation-list" class="ws-rotation-list"></div>
         </section>
         <section id="ws-audit-view" class="ws-tab-panel" role="tabpanel" aria-labelledby="ws-ph-tab-audit" hidden>
           <div class="ws-head"><div><h2>Schedule Change History</h2><p class="ws-muted">New changes in the selected month, recorded with the administrator and server timestamp.</p></div></div><section class="ws-ops-block"><div class="ws-ops-filters"><label>Search<input id="ws-audit-search" type="search" oninput="wsAuditRender()" placeholder="Agent, admin, date or team"></label><label>Action<select id="ws-audit-action" onchange="wsAuditRender()"><option value="ALL">All actions</option><option>Added</option><option>Edited</option><option>Removed</option><option>Replaced</option><option>Attendance</option><option>Acknowledged</option></select></label></div><p id="ws-audit-status" class="ws-muted" role="status"></p><div id="ws-audit-list"></div></section>
@@ -16705,7 +16766,7 @@ function wsStop(clear=false){
  wsPlanClose(true);
  wsCloseDialog(true);
  wsExpandedWeekends.clear();
- wsPhStop(clear);wsOpsStop();
+ wsPhStop(clear);wsOpsStop();wsRotationReset(clear);
  wsAgentBackfillBusy=false;wsAgentBackfillStatus("Agent boards: waiting for the monthly schedule.");
  if(clear){wsExpandedTeams.clear();wsMonth='';wsSessionKey='';wsEl('ws-month').value='';wsEl('ws-team-filter').value='ALL';wsEl('ws-day-filter').value='ALL';wsEl('ws-defaults').open=false;wsEl('ws-export-team').value='ALL';wsEl('ws-export-period').dataset.month='';wsEl('ws-export-period').value='ALL';}
  wsEl('ws-lists').innerHTML='';wsEl('ws-default-status').textContent='';
@@ -16854,11 +16915,11 @@ function wsUpdateButtons(){
  wsEl('ws-lists').querySelectorAll('[data-ws-attendance]').forEach(el=>el.disabled=!can);wsTargetButtons();
  wsPlanUpdateButtons();
  wsAgentBackfillUpdateButton();
- wsPhUpdateButtons();wsBulkUpdateButtons();
+ wsPhUpdateButtons();wsBulkUpdateButtons();wsRotationUpdateButtons();
 }
 function wsRender(){
  if(!wsVisible())return;
- wsRenderExportOptions();wsOpsRender();
+ wsRenderExportOptions();wsOpsRender();wsRotationRender();
  const root=wsEl('ws-lists'),records=wsRecords(),totals=wsCountsByDay(records);
  for(const day of WS_DAYS){
   wsShowDayCounts('ws',day,totals[day],wsDataReady);
@@ -16970,6 +17031,7 @@ function wsRenderPicker(){
  const roster=new Map(agents.map(a=>[String(a.userId),{agentId:String(a.userId),agentName:a.name,agentTeam:normalizeTeam(a.team)}]));
  for(const a of wsSelected.values())if(!roster.has(a.agentId))roster.set(a.agentId,a); // retain the ID on an existing historical row if necessary
  const available=new Map([...roster.values()].map(a=>[a.agentId,wsAvailableDates(a.agentId,wsEditor,usage)]));
+ const rotation=kind==='normal'&&wsDay(wsEditor.date)==='SAT'?new Map(wsRotationRows(!!wsEditor.plan).map(p=>[p.id,p])):null;
  const availableCount=agents.filter(a=>(kind!=='pinch'||idTeam==='ALL'||normalizeTeam(a.team)===idTeam)&&available.get(String(a.userId))?.length).length;
  const total=agents.filter(a=>kind!=='pinch'||idTeam==='ALL'||normalizeTeam(a.team)===idTeam).length;
  wsEl('ws-agent-availability').textContent=availableCount+' of '+total+' IDs '+(wsEditor.plan?'available on at least one '+wsDayLabel(wsEditor.planDay):'available on '+wsDateLabel(wsEditor.date))+'. IDs already used by regular agents or pinch hitters are filtered out.';
@@ -16980,7 +17042,7 @@ function wsRenderPicker(){
   if(query&&!((a.agentName+' '+a.agentId+(kind==='pinch'?' '+teamLabel:'')).toLowerCase().includes(query)))continue;
   if(!free.length&&!selected&&!original)continue;
   const disabled=!free.length&&!original&&!selected,availability=wsEditor.plan?'<small class="ws-availability-days">'+free.length+'/'+dates.length+' dates available'+(free.length&&free.length<dates.length?' · '+free.map(wsPlanDateShort).map(wsEsc).join(', '):'')+'</small>':!free.length?'<small class="ws-availability-days">ID already used on this date</small>':'';
-  options+='<label class="ws-option"><input type="'+(multi?'checkbox':'radio')+'" name="ws-agent-choice" data-agent-id="'+wsEsc(a.agentId)+'" '+(selected?'checked ':'')+(disabled?'disabled ':'')+'><span>'+wsEsc(a.agentName)+(kind==='pinch'&&teamLabel?' · '+wsEsc(teamLabel):'')+availability+'</span><span>'+wsEsc(a.agentId)+'</span></label>';shown++;
+  options+='<label class="ws-option"><input type="'+(multi?'checkbox':'radio')+'" name="ws-agent-choice" data-agent-id="'+wsEsc(a.agentId)+'" '+(selected?'checked ':'')+(disabled?'disabled ':'')+'><span>'+wsEsc(a.agentName)+(kind==='pinch'&&teamLabel?' · '+wsEsc(teamLabel):'')+availability+(rotation?wsRotationPickerNote(rotation.get(a.agentId)):'')+'</span><span>'+wsEsc(a.agentId)+'</span></label>';shown++;
  }
  if(!shown)options+='<p class="ws-empty">No matching available BDS IDs for these dates.</p>';
  wsEl('ws-agent-options').innerHTML=options;wsPickerSummary();
@@ -17684,14 +17746,14 @@ function wsPhSyncStatus(){
  else wsPhStatus('Live Firebase directory · shared with all administrators.','ok');
 }
 function wsPhSwitchView(view,force=false){
- const views={schedule:'ws-schedule-view',directory:'ws-ph-directory-view',operations:'ws-operations-view',audit:'ws-audit-view'};
+ const views={schedule:'ws-schedule-view',directory:'ws-ph-directory-view',operations:'ws-operations-view',rotation:'ws-rotation-view',audit:'ws-audit-view'};
  if(!Object.hasOwn(views,view)||(!force&&!wsVisible()))return;
  wsPhView=view;
  for(const key of Object.keys(views)){
   const selected=key===view,tab=wsEl('ws-ph-tab-'+key),panel=wsEl(views[key]);
   panel.hidden=!selected;tab.setAttribute('aria-selected',String(selected));
  }
- if(view==='directory')wsPhRenderDirectory();else if(view==='operations')wsOpsRender();else if(view==='audit')wsAuditRender();
+ if(view==='directory')wsPhRenderDirectory();else if(view==='operations')wsOpsRender();else if(view==='rotation')wsRotationRender();else if(view==='audit')wsAuditRender();
 }
 
 function wsPhResetForm(){
@@ -18430,6 +18492,122 @@ wsEl('ws-bulk-list').addEventListener('change',e=>{if(e.target.dataset.bulkChoic
 wsEl('ws-bulk-selected').addEventListener('change',e=>{if(e.target.dataset.bulkId)wsBulkSetId(e.target.dataset.bulkId,e.target.value);});
 wsEl('ws-bulk-selected').addEventListener('click',e=>{const btn=e.target.closest('button[data-bulk-remove]');if(btn&&!btn.disabled)wsBulkSelect(btn.dataset.bulkRemove,false);});
 wsEl('ws-bulk-dialog').addEventListener('cancel',e=>{e.preventDefault();wsBulkClose();});
+
+// A separate Saturday-only rotation report driven by the same authorized
+// month listener as the schedule. Nothing is written to Firestore by this view.
+const WS_SATURDAY_MINIMUM=2;
+function wsRotationDates(month=wsMonth){return wsDates(month).filter(d=>wsDay(d)==='SAT');}
+function wsRotationRecords(draft=false){
+ if(!draft||!wsPlan||wsPlan.month!==wsMonth)return wsRecords();
+ return wsRotationDates().flatMap(date=>WS_TEAMS.map(team=>({date,team,normal:wsPlan.groups[wsPlanKey(team,'SAT','normal')].filter(r=>r.dates.has(date)).map(r=>({...r,attendance:wsPlanAttendance(r,date,team,'normal')}))})));
+}
+function wsRotationRows(draft=false,today=getTodayGY()){
+ const people=new Map(),dates=wsRotationDates(),rank={cancelled:1,absent:2,scheduled:3,late:4,present:5};
+ // Use the current regular roster to include those who have zero assignments.
+ // Historical workers with saved rows still appear, but are not counted as active.
+ for(const team of WS_TEAMS)for(const a of wsRosterFor(team)){
+  const id=String(a.userId);
+  if(!people.has(id))people.set(id,{id,name:a.name,team,active:true,days:new Map()});
+ }
+ for(const record of wsRotationRecords(draft)){
+  if(!dates.includes(record.date))continue;
+  for(const row of record.normal||[]){
+   const id=String(row.agentId||'').trim();if(!id)continue;
+   if(!people.has(id))people.set(id,{id,name:row.agentName||id,team:record.team,active:false,days:new Map()});
+   const p=people.get(id),status=wsAttendance(row),prior=p.days.get(record.date);
+   // A legacy duplicate must not count as two Saturdays. Prefer actual attendance.
+   if(!prior||rank[status]>rank[prior.status])p.days.set(record.date,{status,team:record.team});
+  }
+ }
+ for(const p of people.values()){
+  p.assigned=0;p.worked=0;p.upcoming=0;p.unmarked=0;
+  for(const [date,entry] of p.days){
+   const {status}=entry,active=!['absent','cancelled'].includes(status),worked=date<=today&&['present','late'].includes(status);
+   if(active)p.assigned++;
+   if(worked)p.worked++;
+   else if(active&&date>=today)p.upcoming++;
+   else if(status==='scheduled'&&date<today)p.unmarked++;
+  }
+  p.remaining=Math.max(0,WS_SATURDAY_MINIMUM-p.worked);
+  p.gap=Math.max(0,p.remaining-p.upcoming);
+  p.state=!p.active?'history':p.remaining===0?'met':p.gap===0?'ontrack':'short';
+ }
+ return [...people.values()].sort((a,b)=>a.team.localeCompare(b.team)||Number(b.active)-Number(a.active)||b.gap-a.gap||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+}
+function wsRotationMonthShift(month,delta){
+ if(!wsValidMonth(month))return '';
+ const [y,m]=month.split('-').map(Number);
+ const next=new Date(Date.UTC(y,m-1+delta,1,12)).toISOString().slice(0,7);
+ return wsValidMonth(next)?next:'';
+}
+function wsRotationChangeMonth(value){
+ if(!wsVisible()||wsBusy||!wsValidMonth(value)){wsEl('ws-rotation-month').value=wsMonth;return;}
+ if(value===wsMonth)return;
+ // Reuse the existing month-change flow including discard checks and listeners.
+ wsEl('ws-month').value=value;wsChangeMonth();wsEl('ws-rotation-month').value=wsMonth;
+}
+function wsRotationShift(delta){
+ const next=wsRotationMonthShift(wsMonth,delta);if(next)wsRotationChangeMonth(next);
+}
+function wsRotationUpdateButtons(){
+ const enabled=wsVisible()&&!wsBusy&&wsValidMonth(wsMonth);
+ wsEl('ws-rotation-month').disabled=!enabled;
+ wsEl('ws-rotation-prev').disabled=!enabled||!wsRotationMonthShift(wsMonth,-1);
+ wsEl('ws-rotation-next').disabled=!enabled||!wsRotationMonthShift(wsMonth,1);
+ wsEl('ws-rotation-refresh').disabled=!enabled;
+}
+function wsRotationReset(clear=false){
+ wsEl('ws-rotation-list').innerHTML='';
+ for(const id of ['agents','met','ontrack','short'])wsEl('ws-rotation-'+id).textContent='—';
+ wsEl('ws-rotation-status').textContent='Waiting for saved schedule…';
+ wsEl('ws-rotation-summary').textContent='';
+ if(clear){wsEl('ws-rotation-month').value='';wsEl('ws-rotation-team').value='ALL';wsEl('ws-rotation-filter').value='ALL';wsEl('ws-rotation-search').value='';}
+}
+function wsRotationCell(person,date,today){
+ const entry=person.days.get(date);
+ if(!entry)return '<span class="ws-rotation-empty" aria-label="Not scheduled">—</span>';
+ let status=entry.status,label=WS_ATTENDANCE_LABEL[status];
+ if(date>today&&['present','late'].includes(status))status='scheduled';
+ if(status==='scheduled'){label=date<today?'Not marked':'Scheduled';if(date<today)status='unmarked';}
+ const otherTeam=entry.team!==person.team?' · '+wsTeamLabel(entry.team):'';
+ return '<span class="ws-rotation-status-badge is-'+status+'" title="'+wsEsc(label+otherTeam)+'">'+wsEsc(label)+'</span>'+(otherTeam?'<small class="ws-rotation-other-team">'+wsEsc(wsTeamLabel(entry.team))+'</small>':'');
+}
+function wsRotationTargetMarkup(p,pastMonth){
+ if(!p.active)return '<span class="ws-rotation-status-badge is-history">Historical</span>';
+ if(p.state==='met')return '<span class="ws-rotation-status-badge is-present">Target met</span>';
+ if(p.state==='ontrack')return '<span class="ws-rotation-status-badge is-scheduled">On track</span>';
+ const label=pastMonth?p.gap+' short':p.gap+' more needed';
+ return '<span class="ws-rotation-status-badge is-absent">'+label+'</span>'+(p.unmarked?'<small class="ws-rotation-review">Verify '+p.unmarked+' unmarked</small>':'');
+}
+function wsRotationRender(){
+ if(!wsVisible()||wsPhView!=='rotation')return;
+ wsEl('ws-rotation-month').value=wsMonth;wsRotationUpdateButtons();
+ const root=wsEl('ws-rotation-list'),status=wsEl('ws-rotation-status'),summary=wsEl('ws-rotation-summary');
+ if(!wsDataReady||!rosterLoaded){
+  for(const id of ['agents','met','ontrack','short'])wsEl('ws-rotation-'+id).textContent='—';
+  status.textContent=wsError?'Schedule unavailable. Refresh to retry.':!rosterLoaded?'Waiting for the regular agent roster…':'Loading the selected month from Firebase…';
+  status.dataset.state=wsError?'error':'';
+  summary.textContent='';root.innerHTML='<p class="ws-empty">'+wsEsc(status.textContent)+'</p>';return;
+ }
+ const today=getTodayGY(),pastMonth=wsMonth<today.slice(0,7),dates=wsRotationDates(),teamFilter=wsEl('ws-rotation-team').value||'ALL',filter=wsEl('ws-rotation-filter').value||'ALL',query=wsNameKey(wsEl('ws-rotation-search').value);
+ const people=wsRotationRows().filter(p=>teamFilter==='ALL'||p.team===teamFilter),active=people.filter(p=>p.active);
+ for(const [key,n] of [['agents',active.length],['met',active.filter(p=>p.state==='met').length],['ontrack',active.filter(p=>p.state==='ontrack').length],['short',active.filter(p=>p.state==='short').length]])wsEl('ws-rotation-'+key).textContent=String(n);
+ status.textContent=wsDataCached?'Offline / cached schedule. Refresh before relying on these counts.':wsMonthLabel(wsMonth)+' · '+dates.length+' Saturdays · live saved commitments';
+ status.dataset.state=wsDataCached?'error':'ok';
+ const shown=people.filter(p=>(!query||wsNameKey(p.name+' '+p.id).includes(query))&&(filter==='ALL'||filter==='SHORT'&&p.state==='short'||filter==='MET'&&p.state==='met'||filter==='ONTRACK'&&p.state==='ontrack'||filter==='UNMARKED'&&p.unmarked>0||filter==='NONE'&&p.active&&p.assigned===0||filter==='HISTORY'&&!p.active));
+ const pending=active.reduce((n,p)=>n+p.unmarked,0);
+ summary.textContent=shown.length+' of '+people.length+' agents shown · '+pending+' past Saturday attendance record'+(pending===1?'':'s')+' to review'+(people.some(p=>!p.active)?' · Historical agents shown but excluded from current-roster target totals':'')+'.';
+ const teams=WS_TEAMS.filter(t=>teamFilter==='ALL'||t===teamFilter);
+ root.innerHTML=teams.map(team=>{
+  const rows=shown.filter(p=>p.team===team);
+  return '<section class="ws-rotation-team"><div class="ws-rotation-team-head"><h3>'+wsTeamLabel(team)+'</h3><span class="ws-muted">'+rows.length+' shown</span></div><div class="ws-table-wrap"><table class="ws-table ws-rotation-table"><thead><tr><th scope="col">Agent</th>'+dates.map(date=>'<th scope="col" class="ws-rotation-date">'+wsEsc(wsPlanDateShort(date))+'</th>').join('')+'<th scope="col">Scheduled</th><th scope="col">Worked</th><th scope="col">Still to work</th><th scope="col">Rotation status</th></tr></thead><tbody>'+
+   (rows.length?rows.map(p=>'<tr><td class="ws-rotation-person"><strong>'+wsEsc(p.name)+'</strong><small>ID: '+wsEsc(p.id)+(!p.active?' · Not in current roster':'')+'</small></td>'+dates.map(date=>'<td>'+wsRotationCell(p,date,today)+'</td>').join('')+'<td class="ws-rotation-number">'+p.assigned+'</td><td class="ws-rotation-number"><strong class="'+(p.worked>=WS_SATURDAY_MINIMUM?'is-met':'')+'">'+p.worked+'/'+WS_SATURDAY_MINIMUM+'</strong></td><td class="ws-rotation-number">'+(p.active?p.remaining:'—')+'</td><td>'+wsRotationTargetMarkup(p,pastMonth)+'</td></tr>').join(''):'<tr><td colspan="'+(dates.length+5)+'" class="ws-empty">No agents match these filters.</td></tr>')+'</tbody></table></div></section>';
+ }).join('');
+}
+function wsRotationPickerNote(p){
+ if(!p)return '';
+ return '<small class="ws-rotation-picker-note '+(p.gap?'is-short':p.state==='met'?'is-met':'')+'">'+p.assigned+' Saturday'+(p.assigned===1?'':'s')+' scheduled · '+p.worked+' worked'+(p.gap?' · '+p.gap+' more needed':p.state==='met'?' · target met':' · on track')+'</small>';
+}
 </script>
 </body>
 </html>
