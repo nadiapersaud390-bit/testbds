@@ -30,7 +30,7 @@ const auth = firebase.auth();
 // Update this string every time you deploy a new version.
 // The Firestore doc settings/app_version { v: "..." } must match.
 // When they differ, a reload banner appears for all logged-in users.
-const APP_VERSION = '2026-12-30-weekend-operations-r12';
+const APP_VERSION = '2026-12-30-weekend-compact-confirm-r14';
 
 // Dark theme only.
 document.documentElement.setAttribute('data-theme', 'dark');
@@ -2524,6 +2524,59 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 #ws-agent-sync-status[data-state="error"]{color:var(--red);}
 @media(max-width:680px){#agent-weekend-widget{padding:12px;}#agent-weekend-dates{width:100%;}.agent-weekend-date{flex:1;min-width:145px;}}
 
+/* Compact weekend roster and personal confirmation */
+#admin-weekend .ws-date-block{padding:10px}
+#admin-weekend .ws-date-head{margin-bottom:8px}
+#admin-weekend .ws-team-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+#admin-weekend .ws-team{padding:9px 10px}
+#admin-weekend .ws-team-name{margin-bottom:6px;justify-content:flex-start;gap:8px 14px}
+#admin-weekend .ws-team-name h4{margin-right:auto}
+#admin-weekend .ws-table-head{margin:8px 0 5px}
+#admin-weekend .ws-table-head .ws-btn{padding:4px 10px;min-height:27px;line-height:1.2}
+#admin-weekend .ws-roster-table{min-width:785px;width:100%;font-size:.78rem;table-layout:auto}
+#admin-weekend .ws-roster-table th{padding:7px 9px;font-size:.69rem}
+#admin-weekend .ws-roster-table td{padding:5px 9px;line-height:1.22;height:auto;vertical-align:middle}
+#admin-weekend .ws-roster-table tbody tr:nth-child(even){background:#15213555}
+#admin-weekend .ws-roster-table tbody tr:hover{background:#1b304a75}
+#admin-weekend .ws-roster-table .ws-name-cell{white-space:nowrap;font-weight:600;color:#e1eafa}
+#admin-weekend .ws-roster-table .ws-time{white-space:nowrap}
+#admin-weekend .ws-roster-table .ws-row-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;white-space:nowrap}
+#admin-weekend .ws-roster-table .ws-row-actions .ws-btn{display:inline-flex;align-items:center;justify-content:center;min-height:27px;padding:4px 7px;font-size:.68rem;line-height:1.15;white-space:nowrap}
+#admin-weekend .ws-roster-table .ws-attendance-control{width:108px;min-width:108px;max-width:108px;height:28px!important;min-height:28px!important;padding:3px 6px!important;line-height:1.15}
+#admin-weekend .ws-confirm-cell{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#admin-weekend .ws-confirm-cell .ws-btn{min-height:27px;padding:4px 7px;font-size:.68rem;line-height:1.15}
+#admin-weekend .ws-confirm-pill{display:inline-flex;align-items:center;gap:4px;border-radius:5px;background:#463924;color:#f8d28b;padding:3px 6px;font-size:.68rem;font-weight:700}
+#admin-weekend .ws-confirm-pill.is-confirmed{background:#153b32;color:#8de8bd}
+#admin-weekend .ws-confirm-source{font-size:.66rem;color:#a7bacd}
+#admin-weekend .ws-roster-table td:last-child{width:1%}
+#admin-weekend .ws-roster-table th:nth-last-child(2){min-width:155px}
+#agent-weekend-widget{display:flex;align-items:center!important;gap:8px 18px;padding:10px 18px;border-left:3px solid #60a5fa;background:#101c30}
+#agent-weekend-widget[data-state=confirmed]{background:linear-gradient(100deg,#102e2b,#101c30);border-left-color:#34d399}
+#agent-weekend-widget[data-state=unavailable]{border-left-color:#fbbf24}
+#agent-weekend-widget[data-state=scheduled] #agent-weekend-title{color:#a4ccff}
+#agent-weekend-widget[data-state=confirmed] #agent-weekend-title{color:#8eeac8}
+#agent-weekend-title{font-size:.94rem;margin-bottom:3px}
+#agent-weekend-note{font-size:.73rem;line-height:1.35;max-width:460px}
+#agent-weekend-dates{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;min-width:190px;flex:1}
+#agent-weekend-dates .agent-weekend-date{display:flex;align-items:center!important;justify-content:space-between;gap:8px 16px;padding:7px 10px;min-width:245px;max-width:100%;background:#0d1729;border-color:#34465d;flex:0 1 auto}
+#agent-weekend-dates .agent-weekend-date.is-confirmed{border-color:#347260;background:#102b29}
+#agent-weekend-dates .agent-weekend-date .ws-agent-shift-info{display:grid;gap:2px}
+#agent-weekend-dates .agent-weekend-date strong{font-size:.78rem;color:#e7f0fa}
+#agent-weekend-dates .agent-weekend-date .ws-agent-shift-time{font-size:.81rem;font-weight:800;color:#dbeaff}
+#agent-weekend-dates .agent-weekend-date .ws-agent-shift-state{display:grid;justify-items:end;gap:2px;color:#a4cfb9;font-size:.68rem;text-align:right}
+#agent-weekend-dates .agent-weekend-date .ws-agent-shift-state b{color:#8ce6b8;font-size:.73rem}
+#agent-weekend-dates .agent-weekend-date .ws-btn{min-height:28px;padding:4px 8px;line-height:1.15}
+#agent-weekend-alerts{padding-top:5px;gap:5px}
+.ws-agent-alerts-fold summary{cursor:pointer;color:#a9c7e7;font-size:.76rem;font-weight:700;padding:3px 0}
+.ws-agent-alerts-fold[open] summary{margin-bottom:6px}
+.ws-agent-alerts-fold .ws-agent-alert{margin-top:4px}
+#agent-weekend-dates .ws-agent-future{flex-basis:100%;font-size:.75rem;color:#a9c7e7}
+#agent-weekend-dates .ws-agent-future summary{cursor:pointer;font-weight:700}
+#agent-weekend-dates .ws-agent-future-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+#agent-weekend-retry{font-size:.72rem;min-height:26px;padding:3px 8px;margin-top:5px}
+#agent-weekend-retry[hidden]{display:none}
+@media(max-width:760px){#admin-weekend .ws-team{padding:7px}#admin-weekend .ws-date-block{padding:8px}#agent-weekend-widget{padding:9px 11px;gap:8px}#agent-weekend-dates{flex-basis:100%;min-width:0}#agent-weekend-dates .agent-weekend-date{flex:1 1 240px;min-width:0}#agent-weekend-note{max-width:none}}
+
 /* Numbered, compact weekend list: one card per calendar weekend. */
 .ws-week-list-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:3px 0 12px;}
 .ws-week-list-head h3{font-size:1rem;color:var(--accent2);}
@@ -2719,7 +2772,7 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 
 <!-- Personal weekend notification (agent-only). -->
 <section id="agent-weekend-widget" hidden role="status" aria-live="polite" aria-label="Your upcoming weekend work schedule">
-  <div><div id="agent-weekend-title"></div><div id="agent-weekend-note"></div></div>
+  <div><div id="agent-weekend-title"></div><div id="agent-weekend-note"></div><button id="agent-weekend-retry" class="ws-btn" type="button" data-agent-retry hidden>Retry schedule sync</button></div>
   <div id="agent-weekend-dates"></div><div id="agent-weekend-alerts"></div>
 </section>
 
@@ -3457,7 +3510,7 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
           <div class="ws-ops-filters"><label>Team<select id="ws-fairness-team" onchange="wsOpsRender()"><option value="ALL">Both teams</option><option value="BB">Berbice</option><option value="PR">Providence</option></select></label><label>Worker type<select id="ws-fairness-kind" onchange="wsOpsRender()"><option value="normal">Regular agents</option><option value="pinch">Pinch hitters</option><option value="ALL">All workers</option></select></label><label>Distribution<select id="ws-fairness-scope" onchange="wsOpsRender()"><option value="ALL">All workers</option><option value="NONE">No scheduled weekends</option><option value="MULTI">Multiple scheduled weekends</option><option value="WORKNONE">No worked weekends recorded</option><option value="WORKMULTI">Multiple worked weekends</option></select></label></div><p id="ws-fairness-summary" class="ws-muted"></p><div id="ws-fairness-list"></div></section>
         </section>
         <section id="ws-audit-view" class="ws-tab-panel" role="tabpanel" aria-labelledby="ws-ph-tab-audit" hidden>
-          <div class="ws-head"><div><h2>Schedule Change History</h2><p class="ws-muted">New changes in the selected month, recorded with the administrator and server timestamp.</p></div></div><section class="ws-ops-block"><div class="ws-ops-filters"><label>Search<input id="ws-audit-search" type="search" oninput="wsAuditRender()" placeholder="Agent, admin, date or team"></label><label>Action<select id="ws-audit-action" onchange="wsAuditRender()"><option value="ALL">All actions</option><option>Added</option><option>Edited</option><option>Removed</option><option>Replaced</option><option>Attendance</option></select></label></div><p id="ws-audit-status" class="ws-muted" role="status"></p><div id="ws-audit-list"></div></section>
+          <div class="ws-head"><div><h2>Schedule Change History</h2><p class="ws-muted">New changes in the selected month, recorded with the administrator and server timestamp.</p></div></div><section class="ws-ops-block"><div class="ws-ops-filters"><label>Search<input id="ws-audit-search" type="search" oninput="wsAuditRender()" placeholder="Agent, admin, date or team"></label><label>Action<select id="ws-audit-action" onchange="wsAuditRender()"><option value="ALL">All actions</option><option>Added</option><option>Edited</option><option>Removed</option><option>Replaced</option><option>Attendance</option><option>Acknowledged</option></select></label></div><p id="ws-audit-status" class="ws-muted" role="status"></p><div id="ws-audit-list"></div></section>
         </section>
         <section id="ws-ph-directory-view" class="ws-tab-panel" role="tabpanel" aria-labelledby="ws-ph-tab-directory" hidden>
           <div class="ws-head">
@@ -16690,8 +16743,8 @@ function wsTeamMarkup(date,team){
  const data=wsDoc(date,team),c=wsCounts([data]);
  return '<section class="ws-team"><div class="ws-team-name"><h4>'+wsTeamLabel(team)+'</h4><small>'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</small>'+wsTeamCoverage(date,team)+'</div>'+WS_KINDS.map(kind=>{
   const pinch=kind==='pinch',rows=data[kind];
-  return '<div class="ws-table-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+' ('+rows.filter(wsWorking).length+(rows.some(r=>!wsWorking(r))?' active / '+rows.length+' records':'')+')</h5>'+wsAction('add',date,team,kind,pinch?'+ Pinch hitter':'+ Agents')+'</div><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Agent ID</th><th>Agent name</th><th>'+(pinch?'Pinch hitter':'Campaign')+'</th><th>Schedule</th><th>Attendance</th><th>Acknowledgement</th><th>Actions</th></tr></thead><tbody>'+
-  (rows.length?rows.map(r=>'<tr class="'+(!wsWorking(r)?'ws-row-inactive':'')+'"><td>'+wsEsc(r.agentId||'—')+'</td><td>'+wsEsc(r.agentName||'Unassigned')+'</td><td>'+wsEsc(pinch?r.pinchName:r.campaign)+'</td><td class="ws-time">'+wsEsc(wsTimeLabel(r.time))+'</td><td>'+wsAttendanceSelect(r,date,team,kind)+'</td><td>'+(pinch?'—':wsAckBadge(r,date,team))+'</td><td><div class="ws-row-actions">'+wsAction('edit',date,team,kind,'Edit',r.rowId)+wsAction('replace',date,team,kind,'Replace',r.rowId)+wsAction('remove',date,team,kind,'Remove',r.rowId)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="ws-empty">No '+(pinch?'pinch hitters':'agents')+' scheduled.</td></tr>')+'</tbody></table></div>';
+  return '<div class="ws-table-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+' ('+rows.filter(wsWorking).length+(rows.some(r=>!wsWorking(r))?' active / '+rows.length+' records':'')+')</h5>'+wsAction('add',date,team,kind,pinch?'+ Pinch hitter':'+ Agents')+'</div><div class="ws-table-wrap"><table class="ws-table ws-roster-table"><thead><tr><th>Agent ID</th><th>Agent name</th><th>'+(pinch?'Pinch hitter':'Campaign')+'</th><th>Schedule</th><th>Attendance</th><th>Confirmation</th><th>Actions</th></tr></thead><tbody>'+
+  (rows.length?rows.map(r=>'<tr class="'+(!wsWorking(r)?'ws-row-inactive':'')+'"><td>'+wsEsc(r.agentId||'—')+'</td><td class="ws-name-cell">'+wsEsc(r.agentName||'Unassigned')+'</td><td>'+wsEsc(pinch?r.pinchName:r.campaign)+'</td><td class="ws-time">'+wsEsc(wsTimeLabel(r.time))+'</td><td>'+wsAttendanceSelect(r,date,team,kind)+'</td><td>'+(pinch?'—':wsAckBadge(r,date,team))+'</td><td><div class="ws-row-actions">'+wsAction('edit',date,team,kind,'Edit',r.rowId)+wsAction('replace',date,team,kind,'Replace',r.rowId)+wsAction('remove',date,team,kind,'Remove',r.rowId)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="ws-empty">No '+(pinch?'pinch hitters':'agents')+' scheduled.</td></tr>')+'</tbody></table></div>';
  }).join('')+'</section>';
 }
 async function wsVerifyAdmin(tx,user,gen){
@@ -16879,7 +16932,7 @@ wsEl('admin-weekend').addEventListener('click',e=>{
  if(btn.dataset.wsToggle){wsToggleWeekend(btn.dataset.wsToggle);return;}
  if(btn.dataset.wsExport){wsExportPdf(btn.dataset.wsExport,btn.dataset.wsDate||'',btn.dataset.wsWeekend||'');return;}
  const {wsAction:action,date,team,kind,row}=btn.dataset;if(!action)return;
- if(action==='remove')wsRemove(date,team,kind,row);else if(action==='replace')wsOpenReplace(date,team,kind,row);else wsOpenEditor(date,team,kind,row||'');
+ if(action==='ack'&&kind==='normal')wsAdminAcknowledge(date,team,row);else if(action==='remove')wsRemove(date,team,kind,row);else if(action==='replace')wsOpenReplace(date,team,kind,row);else wsOpenEditor(date,team,kind,row||'');
 });
 
 // Direct PDF download (no new network dependency). Built-in PDF Helvetica / WinAnsi fonts.
@@ -16913,6 +16966,8 @@ function wsPdfWrap(text,maxWidth,size){
  if(line)lines.push(line);return lines.length?lines:[''];
 }
 function wsBuildPdf(records,month,scopeLabel){
+ // Export the active work schedule, not attendance or the attendance history.
+ records=records.map(r=>({...r,normal:r.normal.filter(wsWorking),pinch:r.pinch.filter(wsWorking)}));
  const W=595,H=842,M=36,WIDTH=W-M*2,contentBottom=785;
  const pages=[];let p=[],y=0,currentTeam='';
  const totals=wsCounts(records);
@@ -16937,9 +16992,9 @@ function wsBuildPdf(records,month,scopeLabel){
   const c=wsCounts([r]);text(wsDateLabel(r.date)+(continued?' (continued)':''),M,y,12,true,blue);y+=17;
   if(!continued){text((c.normal+c.pinch)+' total   |   '+c.normal+' regular   |   '+c.pinch+' pinch hitters',M,y,9,false,muted);y+=16;}
  }
- const widths=[65,121,122,63,76,76];
+ const widths=[78,140,140,72,93];
  function tableHeader(kind){
-  const headers=['Agent ID','Agent name',kind==='pinch'?'Pinch hitter':'Campaign','Schedule','Date','Attendance'];
+  const headers=['Agent ID','Agent name',kind==='pinch'?'Pinch hitter':'Campaign','Schedule','Date'];
   rect(M,y,WIDTH,23,blue);let x=M;
   headers.forEach((h,i)=>{text(h,x+6,y+6,9,true,'1 1 1');x+=widths[i];});y+=23;
  }
@@ -16951,7 +17006,7 @@ function wsBuildPdf(records,month,scopeLabel){
   tableHeader(kind);
   for(let i=0;i<rows.length;i++){
    const row=rows[i],date=new Date(r.date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
-   const cells=[row.agentId||'-',row.agentName||'Unassigned',kind==='pinch'?row.pinchName:row.campaign,wsTimeLabel(row.time),date,WS_ATTENDANCE_LABEL[wsAttendance(row)]];
+   const cells=[row.agentId||'-',row.agentName||'Unassigned',kind==='pinch'?row.pinchName:row.campaign,wsTimeLabel(row.time),date];
    const wrapped=cells.map((c,j)=>wsPdfWrap(c,widths[j]-12,9)),height=Math.max(...wrapped.map(a=>a.length))*12+10;
    ensure(height,()=>{sectionTitle(r,true);text(label+' (continued)',M,y,10,true);y+=15;tableHeader(kind);});
    if(i%2===0)rect(M,y,WIDTH,height,pale);
@@ -16986,7 +17041,7 @@ function wsBuildPdf(records,month,scopeLabel){
  const ids=[];
  pages.forEach((commands,i)=>{
   commands.push(rule+' RG 0.6 w '+M+' 41 m '+(W-M)+' 41 l S',
-   'BT /F1 9 Tf '+muted+' rg 1 0 0 1 '+M+' 26 Tm '+wsPdfLiteral('Guyana time | Active totals exclude absent and cancelled rows.')+' Tj ET',
+   'BT /F1 9 Tf '+muted+' rg 1 0 0 1 '+M+' 26 Tm '+wsPdfLiteral('Guyana time | Commitments counted per scheduled day.')+' Tj ET',
    'BT /F1 9 Tf '+muted+' rg 1 0 0 1 '+(W-95)+' 26 Tm '+wsPdfLiteral('Page '+(i+1)+' of '+pages.length)+' Tj ET');
   const stream=commands.join('\n')+'\n',pageId=objects.length+1,streamId=pageId+1;ids.push(pageId);
   objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamId+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
@@ -17362,15 +17417,17 @@ function wsAgentUpcomingWeekend(today=getTodayGY()){
 function wsAgentScheduleStop(){
  wsAgentEpoch++;for(const unsub of wsAgentUnsubs){try{unsub();}catch(e){}}
  wsAgentUnsubs=[];wsAgentOwner='';wsAgentDates=[];wsAgentMonthStates.clear();wsAgentActing=false;wsAgentActionMessage='';
- const card=wsEl('agent-weekend-widget');wsEl('agent-weekend-alerts').innerHTML='';if(card){card.hidden=true;wsEl('agent-weekend-title').textContent='';wsEl('agent-weekend-dates').innerHTML='';wsEl('agent-weekend-note').textContent='';}
+ const card=wsEl('agent-weekend-widget');wsEl('agent-weekend-retry').hidden=true;wsEl('agent-weekend-alerts').innerHTML='';if(card){card.hidden=true;wsEl('agent-weekend-title').textContent='';wsEl('agent-weekend-dates').innerHTML='';wsEl('agent-weekend-note').textContent='';}
 }
 function wsAgentScheduleRender(){
- const card=wsEl('agent-weekend-widget'),title=wsEl('agent-weekend-title'),dates=wsEl('agent-weekend-dates'),note=wsEl('agent-weekend-note'),alerts=wsEl('agent-weekend-alerts');
+ const card=wsEl('agent-weekend-widget'),title=wsEl('agent-weekend-title'),dates=wsEl('agent-weekend-dates'),note=wsEl('agent-weekend-note'),alerts=wsEl('agent-weekend-alerts'),retry=wsEl('agent-weekend-retry');
  if(!card||!currentUser||currentUser.isAdmin||String(currentUser.id)!==wsAgentOwner){if(card)card.hidden=true;return;}
- const valid=new Set(wsAgentDates),rows=new Map(),notices=[],today=getTodayGY();let pending=false,unavailable=false;
+ const valid=new Set(wsAgentDates),weekMonths=new Set(wsAgentDates.map(d=>d.slice(0,7))),rows=new Map(),notices=[],today=getTodayGY();
+ const errors=[],cached=[],waiting=[];
  for(const [month,state] of wsAgentMonthStates){
-  if(state.error||state.cached){unavailable=true;continue;}
-  if(!state.ready){pending=true;continue;}
+  if(state.error){errors.push({month,code:state.code||'',message:state.message||''});continue;}
+  if(state.cached){cached.push(month);continue;}
+  if(!state.ready){waiting.push(month);continue;}
   for(const r of wsAgentCommitments(state.data,month)){
    if(r.date<today&&!valid.has(r.date))continue;
    rows.set(wsCommitKey(r),{...r,month,ack:wsAgentAckFor(state.data,r),thisWeekend:valid.has(r.date)});
@@ -17378,46 +17435,76 @@ function wsAgentScheduleRender(){
   const seen=new Set(state.data?.seenNoticeIds||[]);
   for(const n of wsAgentNotices(state.data))if(n.date>=today||valid.has(n.date))notices.push({...n,seen:seen.has(n.id),month});
  }
- const commitments=[...rows.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.team.localeCompare(b.team)),upcoming=commitments.some(r=>r.thisWeekend),unread=notices.filter(n=>!n.seen).length;
- card.hidden=!commitments.length&&!notices.length&&!unavailable;
+ const commitments=[...rows.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.team.localeCompare(b.team)),week=commitments.filter(r=>r.thisWeekend),future=commitments.filter(r=>!r.thisWeekend),confirmed=week.filter(r=>r.ack).length,unread=notices.filter(n=>!n.seen).length;
+ const weekIncomplete=errors.some(e=>weekMonths.has(e.month))||cached.some(m=>weekMonths.has(m))||waiting.some(m=>weekMonths.has(m));
+ const allConfirmed=week.length>0&&confirmed===week.length&&!weekIncomplete,connectionIssue=errors.length>0||cached.length>0;
+ card.hidden=!commitments.length&&!notices.length&&!connectionIssue&&!waiting.length;
+ retry.hidden=!connectionIssue;retry.title=errors.map(e=>wsMonthLabel(e.month)+': '+(e.code||e.message||'connection error')).join('; ');
  if(card.hidden){title.textContent='';dates.innerHTML='';note.textContent='';alerts.innerHTML='';return;}
- title.textContent=upcoming?"You're scheduled to work this weekend":commitments.length?'Your upcoming weekend schedule':notices.length?'Weekend schedule changes':'Weekend schedule unavailable';
- dates.innerHTML=commitments.map(r=>'<div class="agent-weekend-date"><strong>'+wsEsc(wsDateLabel(r.date))+'</strong><span>'+wsEsc(wsTeamLabel(r.team)+' · '+(wsValidTime(r.time)?wsTimeLabel(r.time):'Time to be confirmed'))+'</span>'+(r.ack?'<span class="ws-ack-label is-confirmed">Acknowledged</span>':'<button class="ws-btn primary" type="button" data-agent-ack="'+wsEsc(wsCommitKey(r))+'" data-month="'+r.month+'" data-signature="'+wsEsc(wsCommitSignature(r))+'" '+(wsAgentActing?'disabled':'')+'>Acknowledge</button>')+'</div>').join('');
- note.textContent=wsAgentActionMessage||(unavailable?'Some schedule information could not be confirmed. Please check with an administrator.':pending?'Checking remaining dates…':'Guyana time · your regular commitments only');
+ title.textContent=allConfirmed?"Yes — you're confirmed to work this weekend":week.length?(confirmed?'Weekend schedule · '+confirmed+' of '+week.length+' confirmed':"You're scheduled to work this weekend"):future.length?'Your upcoming weekend schedule':notices.length?'Weekend schedule changes':errors.length?'Weekend schedule needs reconnection':'Checking your weekend schedule…';
+ let message=allConfirmed?'Please report on time for your scheduled shift'+(week.length>1?'s':'')+'.':week.length?'Acknowledge each assigned shift and report at the scheduled time.':future.length?'Review and acknowledge your upcoming shifts.':'Guyana time · your regular commitments only';
+ if(errors.length)message+=' Unable to sync '+errors.map(e=>wsMonthLabel(e.month)+(e.code?' ('+e.code+')':'')).join(', ')+'. Select Retry or sign out and sign back in.';
+ else if(cached.length)message+=' Waiting for a live connection to '+cached.map(wsMonthLabel).join(', ')+'.';
+ else if(waiting.length)message+=' Checking remaining dates…';
+ if(wsAgentActionMessage&&wsAgentActionMessage!=='Assignment acknowledged.')message+=' '+wsAgentActionMessage;
+ note.textContent=message;
+ const shift=r=>'<div class="agent-weekend-date '+(r.ack?'is-confirmed':'')+'"><div class="ws-agent-shift-info"><strong>'+wsEsc(wsDateLabel(r.date))+'</strong><span class="ws-agent-shift-time">'+wsEsc(wsValidTime(r.time)?wsTimeLabel(r.time):'Time to be confirmed')+' · '+wsEsc(wsTeamLabel(r.team))+'</span></div>'+(r.ack?'<div class="ws-agent-shift-state"><b>✓ Confirmed</b><span>Please arrive on time.</span></div>':'<button class="ws-btn primary" type="button" data-agent-ack="'+wsEsc(wsCommitKey(r))+'" data-month="'+r.month+'" data-signature="'+wsEsc(wsCommitSignature(r))+'" '+(wsAgentActing?'disabled':'')+'>Acknowledge</button>')+'</div>';
+ const futureWasOpen=!!dates.querySelector('details[open]');
+ dates.innerHTML=week.map(shift).join('')+(future.length?(week.length?'<details class="ws-agent-future" '+(futureWasOpen?'open':'')+'><summary>'+future.length+' other upcoming shift'+(future.length===1?'':'s')+'</summary><div class="ws-agent-future-list">'+future.map(shift).join('')+'</div></details>':future.map(shift).join('')):'');
  notices.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
- alerts.innerHTML=notices.length?'<div class="ws-agent-alert-head"><strong>Assignment changes'+(unread?' · '+unread+' unread':'')+'</strong>'+(unread?'<button type="button" class="ws-btn" data-agent-seen '+(wsAgentActing?'disabled':'')+'>Mark all read</button>':'')+'</div>'+notices.slice(0,12).map(n=>wsNoticeMarkup(n,n.seen,n.month)).join(''):'';
- card.dataset.state=commitments.length||notices.length?'scheduled':'unavailable';
+ const alertsWasOpen=!!alerts.querySelector('details[open]');
+ alerts.innerHTML=notices.length?'<details class="ws-agent-alerts-fold" '+(alertsWasOpen?'open':'')+'><summary>Assignment changes'+(unread?' · '+unread+' unread':'')+'</summary>'+(unread?'<button type="button" class="ws-btn" data-agent-seen '+(wsAgentActing?'disabled':'')+'>Mark all read</button>':'')+notices.slice(0,12).map(n=>wsNoticeMarkup(n,n.seen,n.month)).join('')+'</details>':'';
+ card.dataset.state=allConfirmed?'confirmed':commitments.length||notices.length?'scheduled':errors.length?'unavailable':'connecting';
 }
 
 async function wsAgentScheduleStart(){
  wsAgentScheduleStop();
  if(!currentUser||currentUser.isAdmin||!currentUser.id)return;
- const agentId=String(currentUser.id),epoch=wsAgentEpoch,weekend=wsAgentUpcomingWeekend();
+ const agentId=String(currentUser.id).trim(),epoch=wsAgentEpoch,weekend=wsAgentUpcomingWeekend();
  if(!weekend.length)return;
  wsAgentOwner=agentId;wsAgentDates=weekend;
  const currentMonth=getTodayGY().slice(0,7),months=[...new Set([currentMonth,wsNextMonth(currentMonth),...weekend.map(d=>d.slice(0,7))])];
  for(const m of months)wsAgentMonthStates.set(m,{ready:false,cached:false,error:false,data:{}});
+ const valid=()=>epoch===wsAgentEpoch&&!currentUser?.isAdmin&&String(currentUser?.id||'').trim()===agentId;
+ let refresh=null;
+ const freshToken=()=>{if(!refresh)refresh=wsRefreshFirebaseToken().finally(()=>{refresh=null;});return refresh;};
+ const failure=(month,error)=>{
+  if(!valid())return;
+  wsAgentMonthStates.set(month,{ready:false,cached:false,error:true,data:{},code:String(error?.code||''),message:String(error?.message||error||'Connection failed')});
+  wsAgentScheduleRender();
+ };
+ wsAgentScheduleRender();
  try{
-  await ensureFirebaseAuth();
-  if(epoch!==wsAgentEpoch||!currentUser||currentUser.isAdmin||String(currentUser.id)!==agentId)return;
-  // This listener reads only a minimal projection keyed by the logged-in agent.
-  // It never requests the admin weekend_schedules collection or any pinch fields.
+  await freshToken();
+  if(!valid())return;
+  // Listen only to the logged-in agent's own projection document. Never read
+  // the admin schedule or use a borrowed ID to look up a pinch hitter.
   for(const month of months){
-   const unsubscribe=wsAgentProjectionRef(agentId,month).onSnapshot({includeMetadataChanges:true},snap=>{
-    if(epoch!==wsAgentEpoch||currentUser?.isAdmin||String(currentUser?.id)!==agentId)return;
-    const data=snap.data()||{};
-    const own=snap.exists&&String(data.agentId)===agentId&&data.month===month?data:{};
-    wsAgentMonthStates.set(month,{ready:true,cached:!!snap.metadata?.fromCache,error:false,data:own});wsAgentScheduleRender();
-   },err=>{
-    if(epoch!==wsAgentEpoch)return;
-    wsAgentMonthStates.set(month,{ready:false,cached:false,error:true,commitments:[]});wsAgentScheduleRender();
-   });
-   wsAgentUnsubs.push(unsubscribe);
+   let unsub=null,retried=false;
+   wsAgentUnsubs.push(()=>{if(unsub)unsub();});
+   const onFailure=err=>{
+    if(!valid())return;
+    if(wsPermissionDenied(err)&&!retried){
+     retried=true;wsAgentMonthStates.set(month,{ready:false,cached:false,error:false,data:{}});wsAgentScheduleRender();
+     void freshToken().then(()=>{if(valid())subscribe();}).catch(e=>failure(month,e));
+    }else failure(month,err);
+   };
+   const subscribe=()=>{
+    if(!valid())return;
+    if(unsub)unsub();
+    try{
+     unsub=wsAgentProjectionRef(agentId,month).onSnapshot({includeMetadataChanges:true},snap=>{
+      if(!valid())return;
+      const data=snap.data()||{};
+      if(snap.exists&&(String(data.agentId)!==agentId||data.month!==month)){failure(month,Error('Schedule identity mismatch. Ask an administrator to sync agent boards.'));return;}
+      const own=snap.exists?data:{};
+      wsAgentMonthStates.set(month,{ready:true,cached:!!snap.metadata?.fromCache,error:false,data:own});wsAgentScheduleRender();
+     },onFailure);
+    }catch(e){onFailure(e);}
+   };
+   subscribe();
   }
- }catch(e){
-  if(epoch!==wsAgentEpoch)return;
-  for(const month of months)wsAgentMonthStates.set(month,{ready:false,error:true,commitments:[]});wsAgentScheduleRender();
- }
+ }catch(e){if(valid())for(const month of months)failure(month,e);}
 }
 
 // Admin-only, live reusable pinch hitter directory. Names are separate from
@@ -17923,7 +18010,7 @@ function wsAuditWrite(tx,month,changes,user){
 }
 function wsAuditDate(t){try{const d=t?.toDate?t.toDate():new Date(t);return Number.isNaN(d.getTime())?'Saving…':d.toLocaleString('en-GB',{timeZone:'America/Guyana',dateStyle:'medium',timeStyle:'short'});}catch(e){return 'Saving…';}}
 function wsAuditMillis(t){try{return t?.toMillis?t.toMillis():Date.parse(t)||0;}catch(e){return 0;}}
-function wsAuditPerson(v){return !v?'—':(v.kind==='pinch'?'Pinch: '+v.pinchName+(v.agentId?' (BDS '+v.agentId+')':''):'Regular: '+v.agentName+' ('+v.agentId+')')+' · '+wsTimeLabel(v.time)+' · '+WS_ATTENDANCE_LABEL[v.attendance||'scheduled'];}
+function wsAuditPerson(v){return !v?'—':(v.kind==='pinch'?'Pinch: '+v.pinchName+(v.agentId?' (BDS '+v.agentId+')':''):'Regular: '+v.agentName+' ('+v.agentId+')')+' · '+wsTimeLabel(v.time)+' · '+WS_ATTENDANCE_LABEL[v.attendance||'scheduled']+(v.confirmation?' · '+v.confirmation:'');}
 function wsAuditRender(){
  if(!wsVisible())return;
  const status=wsEl('ws-audit-status'),root=wsEl('ws-audit-list');
@@ -17941,15 +18028,57 @@ function wsAgentNotices(data){
 }
 function wsAgentAckFor(data,r){const a=data?.acknowledgements?.[wsCommitKey(r)];return a?.signature===wsCommitSignature(r)&&typeof a.at==='string'?a:null;}
 function wsAckBadge(row,date,team){
- if(!wsWorking(row))return '<span class="ws-ack-label">—</span>';
- if(!wsAckReady)return '<span class="ws-ack-label">Checking…</span>';
+ if(!wsWorking(row)||!row.agentId)return '<span class="ws-ack-label">—</span>';
  const data=wsAckByAgent.get(String(row.agentId)),ack=wsAgentAckFor(data,{date,team,time:row.time,rowId:row.rowId});
- return '<span class="ws-ack-label '+(ack?'is-confirmed':'')+'" '+(ack?'title="'+wsEsc(wsAuditDate(ack.at))+'"':'')+'>'+(ack?'Acknowledged':'Pending')+'</span>';
+ if(ack)return '<div class="ws-confirm-cell"><span class="ws-confirm-pill is-confirmed" title="'+wsEsc(wsAuditDate(ack.at))+'">✓ Acknowledged</span><span class="ws-confirm-source">'+(ack.source==='admin'?'Admin':'Agent')+'</span></div>';
+ return '<div class="ws-confirm-cell"><span class="ws-confirm-pill">'+(wsAckReady?'Pending':'Checking')+'</span>'+wsAction('ack',date,team,'normal','Confirm',row.rowId).replace('<button ','<button title="Acknowledge on the agent’s behalf" aria-label="Acknowledge on behalf of '+wsEsc(row.agentName)+'" ')+'</div>';
 }
+// Admin confirmation is tied to the actual regular assignment revision. The
+// admin never acknowledges a pinch hitter on behalf of the borrowed ID owner.
+async function wsAdminAcknowledge(date,team,rowId){
+ if(!wsCanEdit()||!WS_TEAMS.includes(team)||!wsDates(wsMonth).includes(date))return;
+ const original=wsDoc(date,team).normal.find(r=>r.rowId===rowId);
+ if(!original||!original.agentId||!wsWorking(original))return;
+ const id=String(original.agentId),month=date.slice(0,7),gen=wsGeneration,user={...currentUser},key=wsKey(date,team);
+ if(!confirm('Acknowledge '+original.agentName+' on their behalf for '+wsDateLabel(date)+' at '+wsTimeLabel(original.time)+'?'))return;
+ wsSetBusy(true);
+ try{
+  await ensureFirebaseAuth();
+  const result=await db.runTransaction(async tx=>{
+   await wsVerifyAdmin(tx,user,gen);
+   const records=await wsAgentReadMonth(tx,month),rec=records.find(r=>r.date===date&&r.team===team),actual=rec?.normal.find(r=>r.rowId===rowId);
+   if(!wsSameRow(actual,original)||!wsWorking(actual))throw Error('The assignment changed. Review the updated schedule before confirming.');
+   const ref=wsAgentProjectionRef(id,month),snap=await tx.get(ref),old=snap.data()||{};
+   const commitments=wsAgentProjectionFromRecords(records,month).get(id)||[],commitment=commitments.find(r=>wsCommitKey(r)===key);
+   if(!commitment||commitment.rowId!==rowId)throw Error('No active regular assignment is available to acknowledge.');
+   const write=wsBuildAgentWrite(id,month,commitments,old),existing=wsAgentAckFor(write,commitment);
+   if(existing)return {already:true,data:wsAgentProjectionPayload(write),signature:wsCommitSignature(commitment)};
+   write.acknowledgements[key]={signature:wsCommitSignature(commitment),at:new Date().toISOString(),source:'admin'};
+   const payload=wsAgentProjectionPayload(write);
+   if(gen!==wsGeneration||!wsCan()||currentUser?.username!==user.username)throw Error('Administrator session changed.');
+   tx.set(ref,{...payload,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastAcknowledgedAt:firebase.firestore.FieldValue.serverTimestamp()});
+   const from={...wsAuditSnapshot(actual,'normal'),confirmation:'Pending'},to={...wsAuditSnapshot(actual,'normal'),confirmation:'Acknowledged by administrator'};
+   tx.set(db.collection(WS_AUDIT_COLLECTION).doc(),{month,actor:String(user.username||''),actorName:String(user.name||user.username||''),createdAt:firebase.firestore.FieldValue.serverTimestamp(),entries:[{date,team,action:'Acknowledged',from,to}]});
+   return {already:false,data:payload,signature:wsCommitSignature(commitment)};
+  });
+  if(gen===wsGeneration){
+   // Show the transaction's confirmed state immediately, while the live listener
+   // catches up. Do not overwrite a newer assignment that another admin changed.
+   const current=wsDoc(date,team).normal.find(r=>r.rowId===rowId);
+   if(current&&wsWorking(current)&&wsCommitSignature({date,team,time:current.time,rowId})===result.signature){
+    const state=wsAckByAgent.get(id)||result.data,ack=result.data.acknowledgements[key];
+    if(ack)wsAckByAgent.set(id,{...state,acknowledgements:{...(state.acknowledgements||{}),[key]:ack}});
+   }
+   wsRender();wsSetStatus(result.already?'This assignment is already acknowledged.':'Acknowledged on behalf of '+original.agentName+'. Agent board updated.','ok');
+  }
+ }catch(e){if(gen===wsGeneration)wsSetStatus('Acknowledgement not saved: '+wsErrorText(e),'error');}
+ finally{if(gen===wsGeneration)wsSetBusy(false);}
+}
+
 function wsBuildAgentWrite(agentId,month,commitments,old){
  const previous=wsAgentCommitments(old,month),before=new Map(previous.map(r=>[wsCommitKey(r),r])),after=new Map(commitments.map(r=>[wsCommitKey(r),r]));
  const acknowledgements={},notices=wsAgentNotices(old),now=new Date().toISOString();
- for(const r of commitments){const ack=wsAgentAckFor(old,r);if(ack)acknowledgements[wsCommitKey(r)]={signature:ack.signature,at:ack.at};}
+ for(const r of commitments){const ack=wsAgentAckFor(old,r);if(ack)acknowledgements[wsCommitKey(r)]={signature:ack.signature,at:ack.at,source:ack.source==='admin'?'admin':'agent'};}
  for(const k of new Set([...before.keys(),...after.keys()])){
   const b=before.get(k),a=after.get(k);
   const changed=b&&a&&(b.time!==a.time||b.rowId&&b.rowId!==a.rowId);
@@ -17975,27 +18104,44 @@ async function wsAgentUpdate(month,action,key='',signature=''){
  wsAgentActing=true;wsAgentActionMessage='Saving…';wsAgentScheduleRender();
  try{
   await ensureFirebaseAuth();
-  await db.runTransaction(async tx=>{
+  const result=await db.runTransaction(async tx=>{
    const ref=wsAgentProjectionRef(id,month),snap=await tx.get(ref),data=snap.data()||{};
    if(!valid()||!snap.exists||String(data.agentId)!==id||data.month!==month)throw Error('Your schedule changed. Reopen it and try again.');
    if(action==='ack'){
     const r=wsAgentCommitments(data,month).find(r=>wsCommitKey(r)===key);
     if(!r||wsCommitSignature(r)!==signature)throw Error('This assignment changed. Acknowledge the updated date instead.');
-    const ack={...(data.acknowledgements||{})};ack[key]={signature,at:new Date().toISOString()};
+    const previous=wsAgentAckFor(data,r);
+    if(previous)return {ack:previous};
+    const a={signature,at:new Date().toISOString(),source:'agent'},ack={...(data.acknowledgements||{}),[key]:a};
     tx.set(ref,{acknowledgements:ack,lastAcknowledgedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    return {ack:a};
    }else if(action==='seen'){
-    tx.set(ref,{seenNoticeIds:wsAgentNotices(data).map(n=>n.id)},{merge:true});
+    const seenNoticeIds=wsAgentNotices(data).map(n=>n.id);
+    tx.set(ref,{seenNoticeIds},{merge:true});return {seenNoticeIds};
    }else throw Error('Invalid action.');
   });
-  if(valid())wsAgentActionMessage=action==='ack'?'Assignment acknowledged.':'Notifications marked as read.';
+  if(valid()){
+   const state=wsAgentMonthStates.get(month),data=state?.data||{};
+   if(action==='ack'&&result?.ack){
+    const latest=wsAgentCommitments(data,month).find(r=>wsCommitKey(r)===key);
+    // Do not display a confirmation against a different or removed assignment.
+    if(latest&&wsCommitSignature(latest)===signature){
+     state.data={...data,acknowledgements:{...(data.acknowledgements||{}),[key]:result.ack}};
+    }
+   }else if(action==='seen'&&result?.seenNoticeIds&&state){
+    state.data={...data,seenNoticeIds:[...new Set([...(data.seenNoticeIds||[]),...result.seenNoticeIds])]};
+   }
+   wsAgentActionMessage=action==='ack'?'Assignment acknowledged.':'Notifications marked as read.';
+  }
  }catch(e){if(valid())wsAgentActionMessage='Not saved: '+wsErrorText(e);}
  finally{if(valid()){wsAgentActing=false;wsAgentScheduleRender();}}
 }
+
 async function wsAgentMarkRead(){
  for(const [month,state] of wsAgentMonthStates){if(state.ready&&!state.cached&&wsAgentNotices(state.data).some(n=>!(state.data?.seenNoticeIds||[]).includes(n.id)))await wsAgentUpdate(month,'seen');}
 }
 
-wsEl('agent-weekend-widget').addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn||btn.disabled)return;if(btn.dataset.agentAck)wsAgentUpdate(btn.dataset.month,'ack',btn.dataset.agentAck,btn.dataset.signature);else if(Object.hasOwn(btn.dataset,'agentSeen'))wsAgentMarkRead();});
+wsEl('agent-weekend-widget').addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn||btn.disabled)return;if(btn.dataset.agentAck)wsAgentUpdate(btn.dataset.month,'ack',btn.dataset.agentAck,btn.dataset.signature);else if(Object.hasOwn(btn.dataset,'agentSeen'))wsAgentMarkRead();else if(Object.hasOwn(btn.dataset,'agentRetry'))wsAgentScheduleStart();});
 
 
 </script>
