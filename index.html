@@ -30,7 +30,7 @@ const auth = firebase.auth();
 // Update this string every time you deploy a new version.
 // The Firestore doc settings/app_version { v: "..." } must match.
 // When they differ, a reload banner appears for all logged-in users.
-const APP_VERSION = '2026-11-06-logixx-vault-r1';
+const APP_VERSION = '2026-12-29-weekend-monthly-r2';
 
 // Dark theme only.
 document.documentElement.setAttribute('data-theme', 'dark');
@@ -2359,6 +2359,107 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 .logixx-profile-actions{margin-top:13px}
 
 </style>
+<style>
+/* Monthly Weekend Schedule */
+#admin-weekend{max-width:1500px;width:100%;margin:0 auto;}
+.ws-shell{display:grid;gap:16px;}
+.ws-head,.ws-actions,.ws-date-head,.ws-table-head,.ws-picker-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.ws-head h2{font-size:1.45rem;line-height:1.2;margin-bottom:5px;}
+.ws-muted{font-size:.79rem;color:#a6b4c8;line-height:1.5;}
+.ws-status{padding:10px 13px;background:rgba(96,165,250,.065);border:1px solid var(--border);border-radius:9px;font-size:.78rem;line-height:1.4;color:var(--accent2);}
+.ws-status[data-state="error"]{color:var(--red);border-color:rgba(248,113,113,.4);}
+.ws-status[data-state="ok"]{color:var(--green);}
+.ws-toolbar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;}
+.ws-toolbar label,.ws-label{display:grid;gap:5px;color:#b9c7db;font-size:.75rem;font-weight:800;}
+#admin-weekend input,#admin-weekend select,#ws-dialog input,#ws-dialog select{font:inherit;color:var(--text);border:1px solid #304361;border-radius:8px;padding:10px;background:#080f1f;min-width:0;color-scheme:dark;}
+#admin-weekend select,#admin-weekend input{min-height:39px;}
+.ws-btn{font-family:inherit;font-size:.78rem;font-weight:800;padding:9px 13px;border:1px solid #344766;border-radius:8px;cursor:pointer;background:#141f34;color:var(--text);line-height:1.3;white-space:nowrap;}
+.ws-btn:hover{border-color:var(--accent);color:var(--accent);}
+.ws-btn:focus-visible,#ws-dialog input:focus-visible,#admin-weekend input:focus-visible,#admin-weekend select:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.ws-btn:disabled{opacity:.43;cursor:not-allowed;}
+.ws-btn.primary{color:#061326;background:#60a5fa;border-color:#60a5fa;}
+.ws-btn.danger{color:#ffabab;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.05);}
+.ws-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.ws-kpi{padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);}
+.ws-kpi strong{display:block;font-size:1.85rem;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--accent2);}
+.ws-kpi:nth-child(2) strong{color:var(--green);}
+.ws-kpi:nth-child(3) strong{color:var(--gold);}
+.ws-kpi span{font-size:.78rem;font-weight:800;color:#c2cde1;}
+.ws-scope,.ws-unique{margin-top:6px;font-size:.73rem;color:#a6b4c8;}
+.ws-export{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.ws-export span{font-size:.78rem;font-weight:800;margin-right:5px;}
+.ws-defaults{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);}
+.ws-defaults summary{cursor:pointer;font-size:.86rem;font-weight:800;color:var(--accent2);}
+.ws-default-grid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:12px;margin:12px 0;}
+.ws-default-group{display:grid;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;}
+.ws-default-group strong{font-size:.81rem;}
+.ws-default-group input{width:100%;}
+.ws-day-group{display:grid;gap:12px;margin-top:5px;}
+.ws-day-title{font-size:1.13rem;padding:10px 0 5px;border-bottom:1px solid var(--border);color:var(--accent2);}
+.ws-date-block{padding:14px;border:1px solid #283a58;border-radius:12px;background:#0b1425;}
+.ws-date-head{margin-bottom:12px;}
+.ws-date-head h3{font-size:1rem;margin-bottom:3px;}
+.ws-team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:12px;}
+.ws-team{border:1px solid var(--border);border-radius:10px;padding:12px;background:#101a2e;min-width:0;}
+.ws-team-name{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;}
+.ws-team-name h4{font-size:1rem;color:#e2e8f0;}
+.ws-team-name small{font-size:.73rem;color:var(--accent2);font-weight:800;}
+.ws-table-head{margin:12px 0 7px;}
+.ws-table-head h5{font-size:.82rem;color:#cbd5e1;}
+.ws-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;}
+.ws-table{width:100%;border-collapse:collapse;font-size:.78rem;text-align:left;}
+.ws-table th,.ws-table td{padding:8px;vertical-align:middle;border-bottom:1px solid var(--border);}
+.ws-table th{font-size:.68rem;background:#080f1c;color:#adbed4;font-weight:800;white-space:nowrap;}
+.ws-table tr:last-child td{border-bottom:0;}
+.ws-table td:nth-child(1),.ws-table td.ws-time{white-space:nowrap;}
+.ws-row-actions{display:flex;gap:5px;flex-wrap:wrap;}
+.ws-row-actions .ws-btn{font-size:.69rem;padding:5px 8px;}
+.ws-empty{padding:14px!important;color:#9aacc3;text-align:center;font-size:.75rem;}
+.ws-dialog{position:fixed;inset:0;width:min(560px,calc(100% - 24px));max-height:90vh;margin:auto;padding:0;border:1px solid #344b70;border-radius:16px;background:#101a2e;color:var(--text);box-shadow:0 25px 100px #000a;z-index:99999;overflow:auto;}
+.ws-dialog::backdrop{background:rgba(3,8,18,.78);}
+.ws-dialog form{padding:20px;display:grid;gap:14px;}
+.ws-dialog h3{font-size:1.22rem;}
+.ws-picker{background:#080f1f;border:1px solid #304361;border-radius:10px;}
+.ws-picker summary{padding:11px;cursor:pointer;font-size:.82rem;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:8px;}
+.ws-picker summary::after{content:"▾";color:var(--accent);}
+.ws-picker-body{padding:10px;border-top:1px solid var(--border);display:grid;gap:8px;}
+.ws-picker-body input[type="search"]{width:100%;}
+.ws-picker-options{max-height:220px;overflow:auto;display:grid;gap:4px;}
+.ws-option{padding:7px 8px;border-radius:6px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;font-size:.82rem;cursor:pointer;}
+.ws-option:hover{background:#172944;}
+.ws-option input{accent-color:#60a5fa;}
+.ws-option span:last-child{color:#9eaec6;font-size:.72rem;overflow-wrap:anywhere;}
+.ws-selected-label{color:var(--accent2);font-size:.78rem;line-height:1.4;}
+.ws-dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+@media(max-width:760px){.ws-default-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.ws-kpi{padding:10px;}.ws-kpi strong{font-size:1.45rem;}.ws-kpi span{font-size:.66rem;}.ws-date-block,.ws-team{padding:9px;}.ws-toolbar label{flex:1;min-width:135px;}.ws-table th,.ws-table td{padding:6px;}}
+#admin-weekend [hidden],#ws-dialog [hidden]{display:none!important;}
+/* Whole-month planning matrix */
+.ws-month-dialog{width:min(1220px,calc(100% - 24px));max-height:94vh;}
+.ws-month-dialog .ws-plan-shell{display:grid;gap:14px;padding:20px;}
+.ws-plan-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.ws-plan-header h3{font-size:1.3rem;margin-bottom:4px;}
+.ws-plan-stats{display:flex;flex-wrap:wrap;gap:8px 20px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#0b1527;font-size:.8rem;color:#b9c7db;}
+.ws-plan-stats strong{color:var(--accent2);font-size:1.05rem;}
+.ws-plan-group{margin-top:12px;border:1px solid #283a58;border-radius:12px;background:#0b1425;padding:14px;display:grid;gap:12px;}
+.ws-plan-group h4{font-size:1.04rem;color:var(--accent2);}
+.ws-plan-group-head,.ws-plan-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+.ws-plan-section-head h5{font-size:.81rem;color:#cbd5e1;}
+.ws-plan-table{min-width:690px;table-layout:auto;}
+.ws-plan-table th:first-child,.ws-plan-table td:first-child{min-width:180px;white-space:normal;}
+.ws-plan-table th.ws-plan-date,.ws-plan-table td.ws-plan-date{text-align:center;white-space:nowrap;}
+.ws-plan-table .ws-plan-time{min-width:105px;}
+.ws-plan-table .ws-plan-time input{width:100%;max-width:126px;padding:6px!important;font-size:.77rem!important;}
+.ws-plan-table input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;vertical-align:middle;}
+.ws-plan-person{font-weight:800;color:var(--text);overflow-wrap:anywhere;}
+.ws-plan-person .ws-muted{font-weight:400;font-size:.72rem;}
+.ws-plan-footer{position:sticky;bottom:-20px;background:#101a2e;z-index:1;padding:12px 0 2px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.ws-plan-footer p{flex:1;min-width:180px;}
+.ws-plan-footer-actions{display:flex;gap:8px;flex-wrap:wrap;}
+#ws-month-dialog [hidden]{display:none!important;}
+@media(max-width:760px){.ws-month-dialog .ws-plan-shell{padding:12px;}.ws-plan-group{padding:10px;}.ws-plan-footer{bottom:-12px;}.ws-plan-table{min-width:680px;}}
+
+
+</style>
 </head>
 <body>
 <aside id="to-reminder-popup" aria-label="Approved time-off reminders" hidden></aside>
@@ -3145,6 +3246,7 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
       <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
         <button class="adm-tab active" id="atab-profiles"    onclick="switchAdminTab('profiles',this)">👤 Agent Profiles</button>
         <button class="adm-tab" id="atab-timeoff" onclick="switchAdminTab('timeoff',this)">📅 Time-off Calendar</button>
+        <button class="adm-tab" id="atab-weekend" onclick="switchAdminTab('weekend',this)">📆 Weekend Schedule</button>
         <button class="adm-tab" id="atab-users" onclick="switchAdminTab('users',this)" style="display:none">🌹 User Management</button>
         <button class="adm-tab" id="atab-unused" onclick="switchAdminTab('unused',this)" style="display:none;">📉 Missing From Stats</button>
         <button class="adm-tab"        id="atab-overview"    onclick="switchAdminTab('overview',this)">⚡ Daily Overview</button>
@@ -3161,6 +3263,86 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
         <button class="adm-tab"        id="atab-quotes"      onclick="switchAdminTab('quotes',this)">💬 Quotes</button>
       </div>
     </div>
+
+    <!-- Monthly weekend schedule: admin-only, synced to Firestore -->
+    <div id="admin-weekend" class="admin-section" style="display:none">
+      <div class="admin-card ws-shell">
+        <div class="ws-head">
+          <div><h2>Weekend Schedule</h2><p class="ws-muted">Plan monthly Saturday and Sunday commitments for Berbice and Providence.</p></div>
+          <div class="ws-actions"><button type="button" class="ws-btn primary" id="ws-plan-open" onclick="wsPlanOpen()" disabled>＋ Create / Edit Full Month Schedule</button><button type="button" class="ws-btn" onclick="wsReload()">↻ Refresh</button></div>
+        </div>
+        <div id="ws-status" class="ws-status" role="status" aria-live="polite">Connecting to Firebase…</div>
+        <div class="ws-toolbar">
+          <label>Schedule month<input id="ws-month" type="month" min="2000-01" max="2099-12" onchange="wsChangeMonth()"></label>
+          <label>Team<select id="ws-team-filter" onchange="wsRender()"><option value="ALL">Both teams</option><option value="BB">Berbice</option><option value="PR">Providence</option></select></label>
+          <label>Weekend day<select id="ws-day-filter" onchange="wsRender()"><option value="ALL">Saturday &amp; Sunday</option><option value="SAT">Saturday</option><option value="SUN">Sunday</option></select></label>
+        </div>
+        <section aria-label="Monthly staffing totals">
+          <div class="ws-summary">
+            <div class="ws-kpi"><strong id="ws-total">—</strong><span>Total commitments</span></div>
+            <div class="ws-kpi"><strong id="ws-normal-count">—</strong><span>Regular agents</span></div>
+            <div class="ws-kpi"><strong id="ws-pinch-count">—</strong><span>Pinch hitters</span></div>
+          </div>
+          <p class="ws-scope" id="ws-scope">Entire selected month · both teams · both days</p>
+          <p class="ws-unique" id="ws-unique"></p>
+        </section>
+        <details id="ws-defaults" class="ws-defaults">
+          <summary>⚙ Default schedule times</summary>
+          <p class="ws-muted" style="margin-top:8px">Times are saved for each team, day and worker type. New commitments use these times until changed; existing rows keep their saved times.</p>
+          <div id="ws-default-grid" class="ws-default-grid"></div>
+          <button type="button" id="ws-save-defaults" class="ws-btn primary" onclick="wsSaveDefaults()" disabled>Save default times</button>
+          <p id="ws-default-status" class="ws-muted" role="status" style="margin-top:6px"></p>
+        </details>
+        <div class="ws-export">
+          <span>Export full month (PDF)</span>
+          <button type="button" class="ws-btn" data-ws-export="BB" disabled>Berbice PDF</button>
+          <button type="button" class="ws-btn" data-ws-export="PR" disabled>Providence PDF</button>
+          <button type="button" class="ws-btn primary" data-ws-export="ALL" disabled>Both teams PDF</button>
+        </div>
+        <div id="ws-lists"></div>
+      </div>
+    </div>
+    <dialog id="ws-month-dialog" class="ws-dialog ws-month-dialog" aria-labelledby="ws-plan-title">
+      <div class="ws-plan-shell">
+        <div class="ws-plan-header">
+          <div><h3 id="ws-plan-title">Create full month schedule</h3><p id="ws-plan-context" class="ws-muted"></p></div>
+          <button type="button" class="ws-btn" onclick="wsPlanClose()" aria-label="Close monthly planner">✕</button>
+        </div>
+        <p class="ws-muted">Add regular agents or pinch hitters once, then tick the dates they will work. All dates in their Saturday or Sunday list are selected by default. You can untick individual weekends before saving.</p>
+        <div class="ws-plan-stats" aria-label="Draft monthly commitments">
+          <span><strong id="ws-plan-total">0</strong> total commitments</span>
+          <span><strong id="ws-plan-normal-count">0</strong> regular agents</span>
+          <span><strong id="ws-plan-pinch-count">0</strong> pinch hitters</span>
+        </div>
+        <div id="ws-plan-status" class="ws-status" role="status" aria-live="polite">Draft only. Nothing is saved until you save the full month.</div>
+        <div id="ws-plan-groups"></div>
+        <div class="ws-plan-footer">
+          <p class="ws-muted">Save all selected dates for both teams in one operation. Existing commitments are loaded into the planner and can be edited.</p>
+          <div class="ws-plan-footer-actions"><button type="button" class="ws-btn" onclick="wsPlanClose()">Cancel</button><button type="button" class="ws-btn primary" id="ws-plan-save" onclick="wsPlanSave()">Save Full Month Schedule</button></div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="ws-dialog" class="ws-dialog" aria-labelledby="ws-dialog-title">
+      <form id="ws-form" onsubmit="wsSubmit(event)">
+        <div class="ws-head"><h3 id="ws-dialog-title">Add commitments</h3><button type="button" class="ws-btn" onclick="wsCloseDialog()" aria-label="Close">✕</button></div>
+        <p class="ws-muted" id="ws-dialog-context"></p>
+        <label id="ws-pinch-wrap" class="ws-label" hidden>Pinch hitter name<input type="text" id="ws-pinch-name" maxlength="120" placeholder="Enter full name" autocomplete="off"></label>
+        <div class="ws-label"><span id="ws-agent-picker-label">Select BDS agent(s)</span>
+          <details class="ws-picker" id="ws-agent-picker" open>
+            <summary id="ws-picker-summary">Choose from roster</summary>
+            <div class="ws-picker-body">
+              <input type="search" id="ws-agent-search" aria-label="Search roster by agent name or ID" placeholder="Type an agent name or ID…" autocomplete="off" oninput="wsRenderPicker()">
+              <div id="ws-agent-options" class="ws-picker-options" role="group" aria-labelledby="ws-agent-picker-label"></div>
+            </div>
+          </details>
+          <div id="ws-selected-list" class="ws-selected-label" aria-live="polite"></div>
+        </div>
+        <label class="ws-label">Schedule time (Guyana)<input type="time" id="ws-entry-time" required></label>
+        <div id="ws-form-status" class="ws-status" role="status" hidden></div>
+        <div class="ws-dialog-actions"><button type="button" class="ws-btn" onclick="wsCloseDialog()">Cancel</button><button type="submit" class="ws-btn primary" id="ws-save-entry">Save commitments</button></div>
+      </form>
+    </dialog>
 
     <div id="admin-timeoff" class="admin-section" style="display:none"><div class="admin-card">
       <h2>📅 Team Calendar &amp; Time-off Approvals</h2>
@@ -6135,6 +6317,7 @@ async function loadRoster() {
     rosterLoaded = true;
     if(typeof getRosterFingerprint === 'function') rosterPollHash = getRosterFingerprint();
     console.log('Roster loaded from Firebase:', Object.keys(ROSTER).length, 'agents');
+    wsRosterUpdated();
     return ROSTER;
   } catch(e) {
     rosterLoaded = false;
@@ -7468,6 +7651,7 @@ function scheduleMidnightLogout(){
 
 // ── LOGOUT ──
 function doLogout(auto=false){
+  wsStop(true);
   bdsLayoutStopWatch();
   roseCloseSavedCredentials();
   roseCloseCreateAdmin();
@@ -7648,6 +7832,7 @@ function startRosterPolling() {
       rosterLoaded = true;
       const newHash = getRosterFingerprint();
       rosterPollHash = newHash;
+      wsRosterUpdated();
 
       if(currentUser && !currentUser.isAdmin){
         const updated = ROSTER[String(currentUser.id)];
@@ -9165,6 +9350,7 @@ function roseBulkDeleteArchivedSelected(){ return roseDeleteArchivedProfiles([..
 function switchTab(tab){
   if(currentUser?.isAdmin && !roseAllowedDashboardTab(tab))return;
   if(tab==='access-chat' && !accessCanUseChat())return;
+  wsStop();
   document.querySelectorAll('.tab-page').forEach(p=>{
     p.classList.remove('active');
     p.classList.remove('admin-page-active');
@@ -9353,6 +9539,7 @@ function switchAdminTab(tab, btn){
     btn=document.getElementById('atab-profiles');
   }
   if(tab!=='unused') stopRoseUnusedWatch();
+  if(tab!=='weekend') wsStop();
   // Hide all regular tab pages
   document.querySelectorAll('.tab-page').forEach(p=>{
     p.classList.remove('active');
@@ -9366,7 +9553,7 @@ function switchAdminTab(tab, btn){
   const adminBtn = document.getElementById('tab-admin');
   if(adminBtn) adminBtn.classList.add('active');
   // Show correct sub-section
-  ['overview','attendance','weekly','monthly','stats','profiles','unused','coaching','monitoring','rebuttal','rebuttals','weekperf','targetboard','quotes','timeoff','users'].forEach(t=>{
+  ['overview','attendance','weekly','monthly','stats','profiles','unused','coaching','monitoring','rebuttal','rebuttals','weekperf','targetboard','quotes','timeoff','weekend','users'].forEach(t=>{
     const el=document.getElementById('admin-'+t);
     if(el) el.style.display = t===tab?'':'none';
     const b=document.getElementById('atab-'+t);
@@ -9374,6 +9561,7 @@ function switchAdminTab(tab, btn){
   });
   toRenderReminders();
   if(tab==='timeoff') toOpenAdmin();
+  if(tab==='weekend') wsOpen();
   if(tab==='users') roseOpenUsers();
   if(tab==='profiles')    loadAgentProfiles();
   if(tab==='unused')     loadRoseUnusedProfiles();
@@ -15088,7 +15276,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentUs
 
 // Permissions are fetched from Firestore at login and refreshed live. Access is checked on opening each subtab.
 const ROSE_ADMIN_TABS = [
- ['profiles','Agent Profiles'],['timeoff','Time-off Calendar'],['users','User Management'],['unused','Missing From Stats'],
+ ['profiles','Agent Profiles'],['timeoff','Time-off Calendar'],['weekend','Weekend Schedule'],['users','User Management'],['unused','Missing From Stats'],
  ['overview','Daily Overview'],['attendance','Daily Attendance'],['weekly','Weekly Attendance'],
  ['monthly','Monthly Attendance'],['stats','Agent Stats'],['coaching','Coaching'],
  ['monitoring','Live Monitoring'],['rebuttal','Rebuttal Intel'],['rebuttals','Rebuttal Manager'],
@@ -15134,6 +15322,7 @@ function roseApplyDashboardTabPermissions(){
  }else{roseSwitchToFirstDashboardTab();}
  const any=ROSE_DASHBOARD_TABS.some(([key])=>roseAllowedDashboardTab(key)&&(key!=='admin'||ROSE_ADMIN_TABS.some(([k])=>roseAllowedTab(k)))&&(key!=='access-chat'||accessCanUseChat()));
  const empty=document.getElementById('ru-no-main-access');if(empty)empty.hidden=any;
+ wsCheckAccess();
  // This also stops the chat listener and hides the floating chat button when needed.
  accessApplyChatTeamAccess();
 }
@@ -15147,6 +15336,7 @@ function roseAllowedTab(tab){
  if(!currentUser?.isAdmin)return false;
  if(isRoseAdmin())return true;
  if(tab==='users'||tab==='unused')return false;
+ if(tab==='weekend')return roseAllowedDashboardTab('admin'); // shared across all Admin Panel users
  const permissions=currentUser.adminTabPermissions;
  return !Array.isArray(permissions)||permissions.includes(tab); // older managed accounts keep previous default
 }
@@ -15199,6 +15389,7 @@ function roseStartPermissionWatch(){
    sessionStorage.setItem('bds_user_'+getTodayGY(),JSON.stringify(currentUser));
    roseApplyAdminTabPermissions();
    roseApplyDashboardTabPermissions();
+   wsCheckAccess();
    toRefreshRequestAccess();
    toRenderReminders();
   },async err=>{
@@ -15216,8 +15407,8 @@ function roseStartPermissionWatch(){
  }
 }
 function rosePermissionMarkup(prefix,selected){
- const chosen=Array.isArray(selected)?selected:ROSE_ADMIN_TABS.filter(([k])=>k!=='unused'&&k!=='users').map(([k])=>k);
- return ROSE_ADMIN_TABS.filter(([key])=>key!=='unused'&&key!=='users').map(([key,label])=>
+ const chosen=Array.isArray(selected)?selected:roseManagedTabKeys();
+ return ROSE_ADMIN_TABS.filter(([key])=>roseManagedTabKeys().includes(key)).map(([key,label])=>
  `<label><input type="checkbox" data-rose-perm="${prefix}" value="${key}" ${chosen.includes(key)?'checked':''}> ${roseEscape(label)}</label>`).join('');
 }
 function roseSelectedPermissions(prefix){return [...document.querySelectorAll('input[data-rose-perm="'+prefix+'"]:checked')].map(x=>x.value);}
@@ -15242,7 +15433,7 @@ async function roseUpdateAccount(username,changes){
 // The live roster is a list. Permission checkboxes live only in a popup for one selected admin.
 let roseAdminRecords=new Map();
 let roseSelectedAdmin=null;
-function roseManagedTabKeys(){return ROSE_ADMIN_TABS.filter(([key])=>key!=='users'&&key!=='unused').map(([key])=>key);}
+function roseManagedTabKeys(){return ROSE_ADMIN_TABS.filter(([key])=>!['users','unused','weekend'].includes(key)).map(([key])=>key);}
 function roseEffectiveTabPermissions(a){return Array.isArray(a.adminTabPermissions)?[...new Set(a.adminTabPermissions.filter(k=>roseManagedTabKeys().includes(k)))]:roseManagedTabKeys();}
 function roseEffectiveDashboardPermissions(a){return Array.isArray(a.dashboardTabPermissions)?[...new Set(a.dashboardTabPermissions.filter(k=>ROSE_DASHBOARD_TABS.some(([key])=>key===k)))]:ROSE_DASHBOARD_TABS.map(([key])=>key);}
 function roseFilterAdminList(){
@@ -15363,7 +15554,7 @@ function roseRenderModalState(){
  let allowed=0;
  document.querySelectorAll('#ru-modal-permissions input[data-rose-modal]').forEach(input=>{
   const label=input.closest('.ru-perm-option'),state=label.querySelector('.ru-perm-state');
-  if(input.disabled){state.textContent=roseSelectedAdmin==='rose'?'Allowed · Superadmin':'Rose only · Restricted';}
+  if(input.disabled){state.textContent=input.value==='weekend'?'Shared · Admin Panel access':roseSelectedAdmin==='rose'?'Allowed · Superadmin':'Rose only · Restricted';}
   else{if(input.checked)allowed++;state.textContent=input.checked?'Allowed · Visible':'Hidden · No access';}
  });
  const counter=document.getElementById('ru-modal-count');if(counter)counter.textContent=roseSelectedAdmin==='rose'?'All '+ROSE_ADMIN_TABS.length+' sub-tabs · permanent access':allowed+' of '+roseManagedTabKeys().length+' sub-tabs allowed';
@@ -15389,8 +15580,8 @@ function roseOpenPermissionModal(username){
  document.getElementById('ru-dashboard-allow-all').hidden=isRose;
  document.getElementById('ru-dashboard-hide-all').hidden=isRose;
  document.getElementById('ru-modal-permissions').innerHTML=ROSE_ADMIN_TABS.map(([key,label])=>{
-  const restricted=!isRose&&(key==='users'||key==='unused');
-  return `<label class="ru-perm-option ${restricted?'restricted':''}"><input data-rose-modal type="checkbox" value="${key}" ${chosen.includes(key)?'checked':''} ${restricted||isRose?'disabled':''} onchange="roseRenderModalState()" aria-label="Allow ${roseEscape(label)}"><span><span class="ru-perm-name">${roseEscape(label)}</span><span class="ru-perm-state"></span></span></label>`;
+  const restricted=!isRose&&(key==='users'||key==='unused'||key==='weekend');
+  return `<label class="ru-perm-option ${restricted?'restricted':''}"><input data-rose-modal type="checkbox" value="${key}" ${chosen.includes(key)||key==='weekend'?'checked':''} ${restricted||isRose?'disabled':''} onchange="roseRenderModalState()" aria-label="Allow ${roseEscape(label)}"><span><span class="ru-perm-name">${roseEscape(label)}</span><span class="ru-perm-state"></span></span></label>`;
  }).join('');
  document.getElementById('ru-allow-all').hidden=isRose;
  document.getElementById('ru-hide-all').hidden=isRose;
@@ -15998,6 +16189,696 @@ async function logixxSaveSingle(){
    if(el)el.textContent='✓ Gmail login saved for this agent.';
  }catch(e){if(el)el.textContent='❌ '+(e.message||e);}
 }
+
+// ============== MONTHLY WEEKEND SCHEDULER ==============
+// Dates use Guyana calendar dates. Each team/date is a separate document.
+// Concurrent edits use Firestore transactions, never overwrite another team's list.
+const WS_TEAMS=['BB','PR'], WS_DAYS=['SAT','SUN'], WS_KINDS=['normal','pinch'], WS_INITIAL_TIME='11:45';
+let wsMonth='',wsDocs=new Map(),wsDefaults={},wsUnsub=null,wsDefaultsUnsub=null,wsGeneration=0;
+let wsDataReady=false,wsDefaultsReady=false,wsDataCached=false,wsDefaultsCached=false,wsError='',wsDefaultsError='',wsBusy=false,wsDefaultsDirty=false,wsDefaultsBaseline={};
+let wsEditor=null,wsSelected=new Map(),wsSessionKey='';
+const wsEl=id=>document.getElementById(id);
+const wsEsc=v=>roseEscape(v);
+function wsCan(){return !!(currentUser?.isAdmin&&roseAllowedDashboardTab('admin')&&roseAllowedTab('weekend'));}
+function wsVisible(){return wsCan()&&wsEl('page-admin').classList.contains('admin-page-active')&&wsEl('admin-weekend').style.display!=='none';}
+function wsTeamLabel(team){return team==='BB'?'Berbice':'Providence';}
+function wsDayLabel(day){return day==='SAT'?'Saturday':'Sunday';}
+function wsDay(date){return new Date(date+'T12:00:00Z').getUTCDay()===6?'SAT':'SUN';}
+function wsValidMonth(v){return /^20\d{2}-(0[1-9]|1[0-2])$/.test(v);}
+function wsDates(month){
+ if(!wsValidMonth(month))return [];
+ const [y,m]=month.split('-').map(Number),out=[];
+ for(let i=1;i<=new Date(Date.UTC(y,m,0)).getUTCDate();i++){
+  const date=new Date(Date.UTC(y,m-1,i,12)),d=date.getUTCDay();
+  if(d===6||d===0)out.push(date.toISOString().slice(0,10));
+ }
+ return out;
+}
+function wsDateLabel(date){return new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}
+function wsMonthLabel(month){return new Date(month+'-01T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});}
+function wsValidTime(t){return /^([01]\d|2[0-3]):[0-5]\d$/.test(t||'');}
+function wsTimeLabel(t){if(!wsValidTime(t))return '—';const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM');}
+function wsKey(date,team){return date+'_'+team;}
+function wsDefaultKey(team,day,kind){return team+'_'+day+'_'+kind;}
+function wsDefaultTime(team,date,kind){return wsDefaults[wsDefaultKey(team,wsDay(date),kind)]||WS_INITIAL_TIME;}
+function wsDefaultsFrom(data){
+ const times={};
+ for(const team of WS_TEAMS)for(const day of WS_DAYS)for(const kind of WS_KINDS){
+  const k=wsDefaultKey(team,day,kind);times[k]=wsValidTime(data?.times?.[k])?data.times[k]:WS_INITIAL_TIME;
+ }
+ return times;
+}
+function wsRows(data,kind){
+ return (Array.isArray(data?.[kind])?data[kind]:[]).filter(r=>r&&typeof r==='object'&&typeof r.rowId==='string').map(r=>({
+  rowId:r.rowId,agentId:String(r.agentId||''),agentName:String(r.agentName||''),pinchName:String(r.pinchName||''),time:String(r.time||''),campaign:String(r.campaign||'BDS CR')
+ }));
+}
+function wsDoc(date,team){return wsDocs.get(wsKey(date,team))||{normal:[],pinch:[]};}
+function wsCounts(items){return items.reduce((a,d)=>{a.normal+=d.normal.length;a.pinch+=d.pinch.length;return a;},{normal:0,pinch:0});}
+function wsNameKey(name){return String(name||'').trim().replace(/\s+/g,' ').toLocaleLowerCase();}
+function wsRecords(team='ALL',date=''){
+ const res=[];
+ for(const d of wsDates(wsMonth))if(!date||d===date)for(const t of WS_TEAMS)if(team==='ALL'||t===team)res.push({date:d,team:t,...wsDoc(d,t)});
+ return res;
+}
+function wsOnline(){return wsDataReady&&!wsDataCached&&wsDefaultsReady&&!wsDefaultsCached&&!wsError&&!wsDefaultsError;}
+function wsCanEdit(){return wsVisible()&&wsOnline()&&!wsBusy;}
+function wsSetStatus(message,state=''){const el=wsEl('ws-status');el.textContent=message;el.dataset.state=state;}
+function wsSyncStatus(){
+ if(!wsCan())return;
+ if(wsError||wsDefaultsError){wsSetStatus('Firebase: '+(wsError||wsDefaultsError)+' — refresh to retry. No changes will be written while sync is unavailable.','error');return;}
+ if(!wsDataReady||!wsDefaultsReady){wsSetStatus('Loading month and saved default times from Firebase…');return;}
+ if(wsDataCached||wsDefaultsCached){wsSetStatus('Offline / cached schedule. Reconnect before editing.','error');return;}
+ wsSetStatus(wsBusy?'Saving to Firebase…':'Live Firebase sync connected. Saved changes are shared with all administrators.','ok');
+}
+function wsErrorText(e){return /permission|denied/i.test(e?.message||'')?'Permission denied. Ask the site owner to authorize verified administrators for the weekend schedule in Firestore.':e?.message||String(e);}
+function wsStop(clear=false){
+ wsGeneration++;
+ if(wsUnsub)wsUnsub();if(wsDefaultsUnsub)wsDefaultsUnsub();
+ wsUnsub=wsDefaultsUnsub=null;
+ wsDataReady=wsDefaultsReady=wsDataCached=wsDefaultsCached=wsBusy=false;
+ wsError=wsDefaultsError='';wsDefaultsDirty=false;wsDefaultsBaseline={};wsDocs.clear();wsDefaults={};
+ wsPlanClose(true);
+ wsCloseDialog(true);
+ if(clear){wsMonth='';wsSessionKey='';wsEl('ws-month').value='';wsEl('ws-team-filter').value='ALL';wsEl('ws-day-filter').value='ALL';wsEl('ws-defaults').open=false;}
+ wsEl('ws-lists').innerHTML='';wsEl('ws-default-status').textContent='';
+ for(const id of ['ws-total','ws-normal-count','ws-pinch-count'])wsEl(id).textContent='—';
+ wsEl('ws-unique').textContent='';
+}
+function wsCheckAccess(){if(!wsVisible()&&(wsUnsub||wsDefaultsUnsub||wsEditor||wsPlan))wsStop();}
+function wsOpen(){
+ if(!wsVisible())return;
+ const session=String(currentUser.username||currentUser.id);
+ if(wsSessionKey!==session){wsStop(true);wsSessionKey=session;}
+ if(!wsValidMonth(wsMonth))wsMonth=getTodayGY().slice(0,7);
+ wsEl('ws-month').value=wsMonth;
+ if(!wsUnsub||!wsDefaultsUnsub)wsConnect(wsMonth);
+ else{wsSyncStatus();wsRender();}
+ if(!rosterLoaded)loadRoster().then(()=>wsRosterUpdated());
+}
+function wsChangeMonth(){
+ const val=wsEl('ws-month').value;
+ if(!wsValidMonth(val)){wsEl('ws-month').value=wsMonth;return;}
+ if(wsBusy){wsEl('ws-month').value=wsMonth;return;}
+ if(wsDefaultsDirty&&!confirm('Discard unsaved default time edits?')){wsEl('ws-month').value=wsMonth;return;}
+ wsConnect(val);
+}
+function wsReload(){
+ if(!wsVisible()||wsBusy)return;
+ if(wsDefaultsDirty&&!confirm('Discard unsaved default time edits?'))return;
+ wsConnect(wsMonth||getTodayGY().slice(0,7));
+ if(!rosterLoaded)loadRoster().then(()=>wsRosterUpdated());
+}
+async function wsConnect(month){
+ if(!wsVisible()||!wsValidMonth(month))return;
+ wsStop();wsMonth=month;wsEl('ws-month').value=month;
+ const gen=wsGeneration;wsSyncStatus();wsRenderDefaults();wsRender();
+ try{
+  await ensureFirebaseAuth();if(gen!==wsGeneration||!wsVisible())return;
+  wsUnsub=db.collection('weekend_schedules').where('month','==',month).onSnapshot({includeMetadataChanges:true},snap=>{
+   if(gen!==wsGeneration||!wsVisible())return;
+   const fresh=new Map(),validDates=new Set(wsDates(month));
+   snap.forEach(doc=>{
+    const data=doc.data()||{};
+    if(!validDates.has(data.date)||!WS_TEAMS.includes(data.team)||doc.id!==wsKey(data.date,data.team))return;
+    fresh.set(doc.id,{normal:wsRows(data,'normal'),pinch:wsRows(data,'pinch')});
+   });
+   wsDocs=fresh;wsDataReady=true;wsDataCached=snap.metadata.fromCache;wsError='';wsSyncStatus();wsRender();wsPlanWatchRemote();
+   if(wsEditor)wsUpdateFormState();
+  },err=>{if(gen!==wsGeneration)return;wsError=wsErrorText(err);wsDataReady=false;wsSyncStatus();wsRender();wsUpdateFormState();});
+  wsDefaultsUnsub=db.collection('app_settings').doc('weekend_schedule_defaults').onSnapshot({includeMetadataChanges:true},snap=>{
+   if(gen!==wsGeneration||!wsVisible())return;
+   const next=wsDefaultsFrom(snap.data()||{});
+   const changed=JSON.stringify(wsDefaults)!==JSON.stringify(next);
+   wsDefaults=next;wsDefaultsReady=true;wsDefaultsCached=snap.metadata.fromCache;wsDefaultsError='';
+   if(!wsDefaultsDirty)wsRenderDefaults();
+   else if(changed)wsEl('ws-default-status').textContent='Defaults changed in another session. Saving checks for conflicting edits.';
+   wsSyncStatus();wsRender();wsUpdateFormState();
+  },err=>{if(gen!==wsGeneration)return;wsDefaultsError=wsErrorText(err);wsDefaultsReady=false;wsSyncStatus();wsRender();wsUpdateFormState();});
+ }catch(e){if(gen===wsGeneration){wsError=wsErrorText(e);wsSyncStatus();wsRender();}}
+}
+function wsRenderDefaults(){
+ const grid=wsEl('ws-default-grid');
+ grid.innerHTML=WS_TEAMS.flatMap(team=>WS_DAYS.map(day=>'<div class="ws-default-group"><strong>'+wsTeamLabel(team)+' · '+wsDayLabel(day)+'</strong>'+WS_KINDS.map(kind=>{
+  const key=wsDefaultKey(team,day,kind);return '<label class="ws-label">'+(kind==='normal'?'Regular agents':'Pinch hitters')+'<input type="time" data-ws-default="'+key+'" value="'+wsEsc(wsDefaults[key]||WS_INITIAL_TIME)+'" onchange="wsDefaultsEdited()"></label>';
+ }).join('')+'</div>')).join('');
+ wsDefaultsBaseline={...wsDefaultsFrom({times:wsDefaults})};wsDefaultsDirty=false;
+}
+function wsDefaultsEdited(){wsDefaultsDirty=true;wsEl('ws-default-status').textContent='Unsaved default time changes.';wsUpdateButtons();}
+function wsUpdateButtons(){
+ const can=wsCanEdit();
+ wsEl('ws-save-defaults').disabled=!can||!wsDefaultsDirty;
+ wsEl('ws-month').disabled=wsBusy;
+ wsEl('ws-default-grid').querySelectorAll('input').forEach(el=>el.disabled=!can);
+ wsEl('admin-weekend').querySelectorAll('[data-ws-export]').forEach(el=>el.disabled=!wsVisible()||!wsDataReady||wsDataCached||!!wsError||wsBusy);
+ wsEl('ws-lists').querySelectorAll('[data-ws-action]').forEach(el=>el.disabled=!can||((el.dataset.wsAction==='add'||el.dataset.wsAction==='edit')&&!rosterLoaded));
+ wsPlanUpdateButtons();
+}
+function wsRender(){
+ if(!wsVisible())return;
+ const root=wsEl('ws-lists'),records=wsRecords(),tot=wsCounts(records);
+ for(const [id,n] of [['ws-total',tot.normal+tot.pinch],['ws-normal-count',tot.normal],['ws-pinch-count',tot.pinch]])wsEl(id).textContent=wsDataReady?String(n):'—';
+ wsEl('ws-scope').textContent=wsMonthLabel(wsMonth)+' · both teams · all weekend dates. Each commitment counts once for its scheduled day.';
+ const uniqAgent=new Set(records.flatMap(d=>d.normal.map(r=>r.agentId))),uniqPinch=new Set(records.flatMap(d=>d.pinch.map(r=>wsNameKey(r.pinchName))));
+ wsEl('ws-unique').textContent=wsDataReady?'Unique regular agents: '+uniqAgent.size+' · Unique pinch hitter names: '+uniqPinch.size:'';
+ if(!wsDataReady){root.innerHTML='<div class="ws-empty">'+(wsError?'Unable to load the saved schedule.':'Loading saved commitments…')+'</div>';wsUpdateButtons();return;}
+ const tf=wsEl('ws-team-filter').value,df=wsEl('ws-day-filter').value;
+ const teams=WS_TEAMS.filter(t=>tf==='ALL'||tf===t);
+ root.innerHTML=WS_DAYS.filter(day=>df==='ALL'||day===df).map(day=>{
+  const dates=wsDates(wsMonth).filter(d=>wsDay(d)===day),group=records.filter(r=>dates.includes(r.date)&&teams.includes(r.team)),counts=wsCounts(group);
+  return '<section class="ws-day-group"><h3 class="ws-day-title">'+wsDayLabel(day)+'s · '+(counts.normal+counts.pinch)+' commitments ('+counts.normal+' agents / '+counts.pinch+' pinch hitters)</h3>'+dates.map(date=>{
+   const c=wsCounts(group.filter(g=>g.date===date));return '<article class="ws-date-block"><div class="ws-date-head"><div><h3>'+wsEsc(wsDateLabel(date))+'</h3><p class="ws-muted">'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</p></div><button type="button" class="ws-btn" data-ws-export="'+tf+'" data-ws-date="'+date+'">Date PDF</button></div><div class="ws-team-grid">'+teams.map(team=>wsTeamMarkup(date,team)).join('')+'</div></article>';
+  }).join('')+'</section>';
+ }).join('');
+ wsUpdateButtons();
+}
+function wsAction(action,date,team,kind,label,rowId=''){
+ return '<button type="button" class="ws-btn '+(action==='remove'?'danger':action==='add'?'primary':'')+'" data-ws-action="'+action+'" data-date="'+date+'" data-team="'+team+'" data-kind="'+kind+'" data-row="'+wsEsc(rowId)+'">'+label+'</button>';
+}
+function wsTeamMarkup(date,team){
+ const data=wsDoc(date,team),c=wsCounts([data]);
+ return '<section class="ws-team"><div class="ws-team-name"><h4>'+wsTeamLabel(team)+'</h4><small>'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</small></div>'+WS_KINDS.map(kind=>{
+  const pinch=kind==='pinch',rows=data[kind];
+  return '<div class="ws-table-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+' ('+rows.length+')</h5>'+wsAction('add',date,team,kind,pinch?'+ Pinch hitter':'+ Agents')+'</div><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Agent ID</th><th>Agent name</th><th>'+(pinch?'Pinch hitter':'Campaign')+'</th><th>Schedule</th><th>Actions</th></tr></thead><tbody>'+
+  (rows.length?rows.map(r=>'<tr><td>'+wsEsc(r.agentId||'—')+'</td><td>'+wsEsc(r.agentName||'Unassigned')+'</td><td>'+wsEsc(pinch?r.pinchName:r.campaign)+'</td><td class="ws-time">'+wsEsc(wsTimeLabel(r.time))+'</td><td><div class="ws-row-actions">'+wsAction('edit',date,team,kind,'Edit',r.rowId)+wsAction('remove',date,team,kind,'Remove',r.rowId)+'</div></td></tr>').join(''):'<tr><td colspan="5" class="ws-empty">No '+(pinch?'pinch hitters':'agents')+' scheduled.</td></tr>')+'</tbody></table></div>';
+ }).join('')+'</section>';
+}
+async function wsVerifyAdmin(tx,user,gen){
+ if(!wsCan()||gen!==wsGeneration||currentUser?.username!==user.username)throw Error('Administrator session or schedule changed. Try again.');
+ const snap=await tx.get(db.collection('admin_accounts').doc(user.username||'')),a=snap.data()||{};
+ if(!snap.exists||a.active===false||!['admin','superadmin'].includes(String(a.role||'').toLowerCase())||(Number(a.sessionVersion)||0)!==(Number(user.sessionVersion)||0))throw Error('This administrator session changed. Sign in again.');
+ if(user.username!=='rose'&&Array.isArray(a.dashboardTabPermissions)&&!a.dashboardTabPermissions.includes('admin'))throw Error('Admin Panel access is required.');
+ if(!wsCan()||gen!==wsGeneration||currentUser?.username!==user.username)throw Error('Administrator session or schedule changed. Try again.');
+}
+function wsSetBusy(b){wsBusy=b;wsSyncStatus();wsUpdateButtons();wsUpdateFormState();}
+async function wsSaveDefaults(){
+ if(!wsCanEdit()||!wsDefaultsDirty)return;
+ const edits={};for(const el of wsEl('ws-default-grid').querySelectorAll('input')){
+  if(!wsValidTime(el.value)){wsEl('ws-default-status').textContent='Enter all eight valid times.';return;}
+  const key=el.dataset.wsDefault;if(el.value!==wsDefaultsBaseline[key])edits[key]=el.value;
+ }
+ if(!Object.keys(edits).length){wsDefaultsDirty=false;wsRenderDefaults();wsUpdateButtons();wsEl('ws-default-status').textContent='No changes to save.';return;}
+ const gen=wsGeneration,user={...currentUser},baseline={...wsDefaultsBaseline};
+ wsSetBusy(true);
+ try{
+  await ensureFirebaseAuth();
+  const resolved=await db.runTransaction(async tx=>{
+   await wsVerifyAdmin(tx,user,gen);
+   const ref=db.collection('app_settings').doc('weekend_schedule_defaults'),snap=await tx.get(ref),latest=wsDefaultsFrom(snap.data()||{});
+   if(Object.keys(edits).some(k=>latest[k]!==baseline[k]&&latest[k]!==edits[k]))throw Error('Another admin changed one of these times. Refresh or reopen the scheduler before saving again.');
+   const times={...latest,...edits};
+   if(gen!==wsGeneration||!wsCan())throw Error('Schedule changed. Try again.');
+   tx.set(ref,{times,updatedBy:user.username,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+   return times;
+  });
+  if(gen!==wsGeneration)return;
+  wsDefaults=resolved;wsRenderDefaults();wsEl('ws-default-status').textContent='Default times saved and shared with all admins.';
+ }catch(e){if(gen===wsGeneration)wsEl('ws-default-status').textContent='Unable to save: '+wsErrorText(e);}
+ finally{if(gen===wsGeneration)wsSetBusy(false);}
+}
+function wsRosterUpdated(){if(wsVisible()){wsUpdateButtons();if(wsEditor)wsRenderPicker();}}
+function wsRosterFor(team){
+ return Object.values(ROSTER||{}).filter(a=>a&&a.userId&&a.name&&normalizeTeam(a.team)===team).sort((a,b)=>a.name.localeCompare(b.name)||String(a.userId).localeCompare(String(b.userId)));
+}
+function wsOpenEditor(date,team,kind,rowId=''){
+ if(!wsCanEdit()||!rosterLoaded||!wsDates(wsMonth).includes(date)||!WS_TEAMS.includes(team)||!WS_KINDS.includes(kind))return;
+ const row=rowId?wsDoc(date,team)[kind].find(r=>r.rowId===rowId):null;
+ if(rowId&&!row){wsSetStatus('This commitment was removed by another admin.','error');return;}
+ const pinch=kind==='pinch',multi=!pinch&&!row;
+ wsEditor={date,team,kind,rowId,original:row?{...row}:null,multi};
+ wsSelected=new Map();if(row?.agentId)wsSelected.set(row.agentId,{agentId:row.agentId,agentName:row.agentName});
+ wsEl('ws-dialog-title').textContent=(row?'Edit ': 'Add ')+(pinch?'pinch hitter':row?'agent':'regular agents');
+ wsEl('ws-dialog-context').textContent=wsTeamLabel(team)+' · '+wsDateLabel(date);
+ wsEl('ws-pinch-wrap').hidden=!pinch;wsEl('ws-pinch-name').required=pinch;wsEl('ws-pinch-name').value=row?.pinchName||'';
+ wsEl('ws-agent-picker-label').textContent=pinch?'BDS agent being covered (optional until assigned)':multi?'Select one or more regular agents':'Select BDS agent';
+ wsEl('ws-entry-time').value=row?.time||wsDefaultTime(team,date,kind);
+ wsEl('ws-agent-search').value='';wsEl('ws-agent-picker').open=true;
+ wsEl('ws-save-entry').textContent=row?'Save changes':pinch?'Save pinch hitter':'Save selected agents';
+ wsEl('ws-form-status').hidden=true;wsEl('ws-form-status').textContent='';
+ wsRenderPicker();wsEl('ws-dialog').showModal();wsUpdateFormState();
+}
+function wsCloseDialog(force=false){
+ if(wsBusy&&!force)return;
+ const dlg=wsEl('ws-dialog');if(dlg.open)dlg.close();
+ wsEditor=null;wsSelected.clear();wsEl('ws-agent-options').innerHTML='';wsEl('ws-selected-list').textContent='';
+}
+function wsPickerSummary(){
+ if(!wsEditor)return;
+ const selected=[...wsSelected.values()];
+ wsEl('ws-picker-summary').textContent=selected.length?selected.length+' selected — open roster':'Choose from roster';
+ wsEl('ws-selected-list').textContent=selected.length?selected.map(a=>a.agentName+' ('+a.agentId+')').join(' · '):wsEditor.kind==='pinch'?'No BDS agent assigned yet.':'No agents selected.';
+}
+function wsRenderPicker(){
+ if(!wsEditor)return;
+ const {team,kind,multi,rowId}=wsEditor,query=wsEl('ws-agent-search').value.trim().toLowerCase(),agents=wsRosterFor(team);
+ const already=new Set(wsEditor.plan?[]:wsDoc(wsEditor.date,team).normal.filter(r=>r.rowId!==rowId).map(r=>r.agentId));
+ const roster=new Map(agents.map(a=>[String(a.userId),{agentId:String(a.userId),agentName:a.name}]));
+ for(const a of wsSelected.values())if(!roster.has(a.agentId))roster.set(a.agentId,a); // preserve saved historical IDs
+ let options=kind==='pinch'&&!multi?'<label class="ws-option"><input type="radio" name="ws-agent-choice" data-agent-id="" '+(!wsSelected.size?'checked':'')+'><span>Not assigned yet</span><span>—</span></label>':'';
+ for(const a of roster.values()){
+  if(query&&!((a.agentName+' '+a.agentId).toLowerCase().includes(query)))continue;
+  const selected=wsSelected.has(a.agentId),disabled=kind==='normal'&&already.has(a.agentId)&&!selected;
+  options+='<label class="ws-option"><input type="'+(multi?'checkbox':'radio')+'" name="ws-agent-choice" data-agent-id="'+wsEsc(a.agentId)+'" '+(selected?'checked ':'')+(disabled?'disabled ':'')+'><span>'+wsEsc(a.agentName)+(disabled?' (already scheduled)':'')+'</span><span>'+wsEsc(a.agentId)+'</span></label>';
+ }
+ wsEl('ws-agent-options').innerHTML=options||'<p class="ws-empty">No matching agents in this team.</p>';
+ wsPickerSummary();
+}
+function wsPickAgent(target){
+ if(!wsEditor||wsBusy)return;
+ const id=target.dataset.agentId;
+ if(wsEditor.multi&&!target.checked)wsSelected.delete(id);
+ else{
+  const found=wsRosterFor(wsEditor.team).find(a=>String(a.userId)===id),past=wsSelected.get(id),agent=found?{agentId:id,agentName:found.name}:past;
+  if(!wsEditor.multi)wsSelected.clear();
+  if(agent)wsSelected.set(id,agent);
+ }
+ wsPickerSummary();wsUpdateFormState();
+}
+function wsUpdateFormState(){
+ if(!wsEditor)return;
+ wsEl('ws-save-entry').disabled=!wsCanEdit()||(wsEditor.kind==='normal'&&!wsSelected.size);
+ wsEl('ws-pinch-name').disabled=wsBusy;wsEl('ws-entry-time').disabled=wsBusy;
+ wsEl('ws-agent-search').disabled=wsBusy;
+}
+function wsFormError(msg){const el=wsEl('ws-form-status');el.hidden=false;el.dataset.state='error';el.textContent=msg;}
+function wsNewId(){return db.collection('weekend_schedules').doc().id;}
+function wsSameRow(a,b){return !!a&&!!b&&JSON.stringify(a)===JSON.stringify(b);}
+async function wsMutate(editor,makeChange){
+ if(!wsCanEdit()||!wsDates(wsMonth).includes(editor.date)||!WS_TEAMS.includes(editor.team)||!WS_KINDS.includes(editor.kind))throw Error('Connect to Firebase and reopen this schedule.');
+ const gen=wsGeneration,user={...currentUser};wsSetBusy(true);
+ try{
+  await ensureFirebaseAuth();
+  await db.runTransaction(async tx=>{
+   await wsVerifyAdmin(tx,user,gen);
+   const ref=db.collection('weekend_schedules').doc(wsKey(editor.date,editor.team)),snap=await tx.get(ref),data=snap.data()||{};
+   const lists={normal:wsRows(data,'normal'),pinch:wsRows(data,'pinch')};
+   makeChange(lists);
+   if(gen!==wsGeneration||!wsCan())throw Error('Schedule changed. Try again.');
+   tx.set(ref,{month:editor.date.slice(0,7),date:editor.date,team:editor.team,normal:lists.normal,pinch:lists.pinch,updatedBy:user.username,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  });
+  return gen===wsGeneration;
+ }finally{if(gen===wsGeneration)wsSetBusy(false);}
+}
+async function wsSubmit(event){
+ event.preventDefault();if(!wsEditor||!wsCanEdit())return;
+ const editor={...wsEditor},pinch=editor.kind==='pinch',time=wsEl('ws-entry-time').value,name=wsEl('ws-pinch-name').value.trim().replace(/\s+/g,' '),agents=[...wsSelected.values()];
+ if(!wsValidTime(time)){wsFormError('Select a valid schedule time.');return;}
+ if(pinch&&(!name||name.length>120)){wsFormError('Enter the pinch hitter’s full name (1–120 characters).');return;}
+ if(!pinch&&!agents.length){wsFormError('Select at least one regular agent.');return;}
+ const active=new Map(wsRosterFor(editor.team).map(a=>[String(a.userId),a.name]));
+ if(agents.some(a=>!active.has(a.agentId)&&a.agentId!==editor.original?.agentId)){wsFormError('An agent is no longer active in this team. Refresh the roster and select again.');return;}
+ const chosen=agents.map(a=>({...a,agentName:active.get(a.agentId)||a.agentName}));
+ const newRows=(pinch?[chosen[0]||{agentId:'',agentName:''}]:chosen).map(a=>({
+  rowId:editor.rowId||wsNewId(),agentId:a.agentId,agentName:a.agentName,pinchName:pinch?name:'',time,campaign:editor.original?.campaign||'BDS CR'
+ }));
+ try{
+  if(editor.plan){wsPlanEditorSubmit(editor,newRows);return;}
+  const saved=await wsMutate(editor,lists=>{
+   let rows=lists[editor.kind];
+   if(editor.rowId){const latest=rows.find(r=>r.rowId===editor.rowId);if(!wsSameRow(latest,editor.original))throw Error('This commitment was changed by another admin. Close and reopen it before editing.');rows=rows.filter(r=>r.rowId!==editor.rowId);}
+   const keys=new Set(rows.map(r=>pinch?wsNameKey(r.pinchName):r.agentId));
+   for(const row of newRows){const key=pinch?wsNameKey(row.pinchName):row.agentId;if(keys.has(key))throw Error((pinch?row.pinchName:row.agentName)+' is already scheduled in this team on this date.');keys.add(key);}
+   if(editor.rowId){const index=lists[editor.kind].findIndex(r=>r.rowId===editor.rowId);rows.splice(index,0,...newRows);}else rows.push(...newRows);
+   lists[editor.kind]=rows;
+  });
+  if(saved){wsCloseDialog(true);wsSetStatus('Saved to Firebase · shared with all administrators.','ok');}
+ }catch(e){if(wsEditor)wsFormError('Not saved: '+wsErrorText(e));}
+}
+async function wsRemove(date,team,kind,rowId){
+ if(!wsCanEdit())return;
+ const original=wsDoc(date,team)[kind]?.find(r=>r.rowId===rowId);if(!original)return;
+ if(!confirm('Remove '+(kind==='pinch'?original.pinchName:original.agentName)+' from '+wsTeamLabel(team)+' on '+wsDateLabel(date)+'?'))return;
+ try{
+  const saved=await wsMutate({date,team,kind},lists=>{
+   if(!wsSameRow(lists[kind].find(r=>r.rowId===rowId),original))throw Error('Another admin updated this commitment. Review the current list and try again.');
+   lists[kind]=lists[kind].filter(r=>r.rowId!==rowId);
+  });
+  if(saved)wsSetStatus('Commitment removed and synced.','ok');
+ }catch(e){if(wsVisible())wsSetStatus('Not removed: '+wsErrorText(e),'error');}
+}
+wsEl('ws-agent-options').addEventListener('change',e=>{if(e.target.matches('input[data-agent-id]'))wsPickAgent(e.target);});
+wsEl('ws-dialog').addEventListener('cancel',e=>{e.preventDefault();wsCloseDialog();});
+wsEl('admin-weekend').addEventListener('click',e=>{
+ const btn=e.target.closest('button');if(!btn||btn.disabled||!wsCan())return;
+ if(btn.dataset.wsExport){wsExportPdf(btn.dataset.wsExport,btn.dataset.wsDate||'');return;}
+ const {wsAction:action,date,team,kind,row}=btn.dataset;if(!action)return;
+ if(action==='remove')wsRemove(date,team,kind,row);else wsOpenEditor(date,team,kind,row||'');
+});
+
+// Direct PDF download (no new network dependency). Built-in PDF Helvetica / WinAnsi fonts.
+function wsPdfLiteral(value){
+ const specials={'€':128,'‚':130,'ƒ':131,'„':132,'…':133,'†':134,'‡':135,'ˆ':136,'‰':137,'Š':138,'‹':139,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'˜':152,'™':153,'š':154,'›':155,'œ':156,'ž':158,'Ÿ':159};
+ let out='';
+ for(const ch of String(value??'').replace(/[\r\n\t]/g,' ')){
+  const n=ch.codePointAt(0),b=specials[ch]??(n>=32&&n<=255?n:null);
+  if(b===null){const plain=ch.normalize('NFKD').replace(/[\u0300-\u036f]/g,'');out+=/^[\x20-\x7e]+$/.test(plain)?plain.replace(/[\\()]/g,'\\$&'):'?';}
+  else if(b<=126)out+=b===40||b===41||b===92?'\\'+ch:ch;
+  else out+='\\'+b.toString(8).padStart(3,'0');
+ }
+ return '('+out+')';
+}
+function wsPdfTextWidth(s,size){
+ let width=0;for(const ch of String(s))width+=/[ilI1'.,:;!|]/.test(ch)?0.29:/[MW@%&]/.test(ch)?0.91:/[A-Z0-9]/.test(ch)?0.68:ch===' '?0.30:0.58;
+ return width*size;
+}
+function wsPdfWrap(text,maxWidth,size){
+ const lines=[];let line='';
+ for(let word of String(text??'').trim().split(/\s+/)){
+  if(!word)continue;
+  if(line&&wsPdfTextWidth(line+' '+word,size)>maxWidth){lines.push(line);line='';}
+  if(line){line+=' '+word;continue;}
+  while(wsPdfTextWidth(word,size)>maxWidth&&word.length>1){
+   let n=1;while(n<word.length&&wsPdfTextWidth(word.slice(0,n+1),size)<=maxWidth)n++;
+   lines.push(word.slice(0,n));word=word.slice(n);
+  }
+  line=word;
+ }
+ if(line)lines.push(line);return lines.length?lines:[''];
+}
+function wsBuildPdf(records,month,scopeLabel){
+ const W=595,H=842,M=36,WIDTH=W-M*2,contentBottom=785;
+ const pages=[];let p=[],y=0,currentTeam='';
+ const totals=wsCounts(records);
+ const color=(r,g,b)=>[r,g,b].join(' ');
+ const navy=color(.055,.13,.25),blue=color(.10,.28,.47),muted=color(.30,.37,.45),rule=color(.82,.86,.90),ink=color(.10,.15,.22),pale=color(.935,.96,.985);
+ const num=n=>Number(n.toFixed(2));
+ function text(t,x,top,size=10,bold=false,fill=ink){
+  p.push('BT /'+(bold?'F2':'F1')+' '+size+' Tf '+fill+' rg 1 0 0 1 '+num(x)+' '+num(H-top-size)+' Tm '+wsPdfLiteral(t)+' Tj ET');
+ }
+ function rect(x,top,w,h,fill){p.push(fill+' rg '+num(x)+' '+num(H-top-h)+' '+num(w)+' '+num(h)+' re f');}
+ function line(x,top,w){p.push(rule+' RG 0.6 w '+num(x)+' '+num(H-top)+' m '+num(x+w)+' '+num(H-top)+' l S');}
+ function nextPage(team){
+  if(p.length)pages.push(p);
+  p=[];currentTeam=team;
+  rect(0,0,W,98,navy);text('BDS CR  |  WEEKEND COMMITMENTS',M,23,19,true,'1 1 1');
+  text(wsMonthLabel(month)+'  /  '+scopeLabel,M,51,11,false,'0.85 0.91 0.98');
+  text('Total: '+(totals.normal+totals.pinch)+'    Regular agents: '+totals.normal+'    Pinch hitters: '+totals.pinch,M,70,11,true,'1 1 1');
+  y=116;text(wsTeamLabel(team),M,y,17,true,blue);y+=26;
+ }
+ function ensure(height,repeat){if(y+height>contentBottom){nextPage(currentTeam);if(repeat)repeat();}}
+ function sectionTitle(r,continued=false){
+  const c=wsCounts([r]);text(wsDateLabel(r.date)+(continued?' (continued)':''),M,y,12,true,blue);y+=17;
+  if(!continued){text((c.normal+c.pinch)+' total   |   '+c.normal+' regular   |   '+c.pinch+' pinch hitters',M,y,9,false,muted);y+=16;}
+ }
+ const widths=[78,140,140,72,93];
+ function tableHeader(kind){
+  const headers=['Agent ID','Agent name',kind==='pinch'?'Pinch hitter':'Campaign','Schedule','Date'];
+  rect(M,y,WIDTH,23,blue);let x=M;
+  headers.forEach((h,i)=>{text(h,x+6,y+6,9,true,'1 1 1');x+=widths[i];});y+=23;
+ }
+ function table(r,kind){
+  const label=kind==='normal'?'Regular agents':'Pinch hitters';
+  const rows=r[kind];
+  ensure(58,()=>sectionTitle(r,true));text(label+' ('+rows.length+')',M,y,10,true);y+=15;
+  if(!rows.length){text('No '+label.toLowerCase()+' scheduled.',M+5,y,9,false,muted);y+=17;return;}
+  tableHeader(kind);
+  for(let i=0;i<rows.length;i++){
+   const row=rows[i],date=new Date(r.date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
+   const cells=[row.agentId||'-',row.agentName||'Unassigned',kind==='pinch'?row.pinchName:row.campaign,wsTimeLabel(row.time),date];
+   const wrapped=cells.map((c,j)=>wsPdfWrap(c,widths[j]-12,9)),height=Math.max(...wrapped.map(a=>a.length))*12+10;
+   ensure(height,()=>{sectionTitle(r,true);text(label+' (continued)',M,y,10,true);y+=15;tableHeader(kind);});
+   if(i%2===0)rect(M,y,WIDTH,height,pale);
+   let x=M;for(let j=0;j<wrapped.length;j++){wrapped[j].forEach((s,k)=>text(s,x+6,y+5+k*12,9));x+=widths[j];}
+   y+=height;line(M,y,WIDTH);
+  }
+  y+=8;
+ }
+ for(const team of WS_TEAMS){
+  const teamRecords=records.filter(r=>r.team===team);
+  if(!teamRecords.length)continue;
+  nextPage(team);
+  const c=wsCounts(teamRecords);
+  text('Team commitments: '+(c.normal+c.pinch)+'   |   '+c.normal+' regular   |   '+c.pinch+' pinch hitters',M,y,10,false,muted);y+=23;
+  for(const day of WS_DAYS){
+   const days=teamRecords.filter(r=>wsDay(r.date)===day);if(!days.length)continue;
+   ensure(78);rect(M,y,WIDTH,25,pale);text(wsDayLabel(day).toUpperCase()+' COMMITMENTS',M+7,y+6,10,true,blue);y+=36;
+   for(const r of days){
+    const empty=r.normal.length+r.pinch.length===0;
+    ensure(empty?50:110);sectionTitle(r);
+    if(empty){text('No commitments scheduled.',M,y,9,false,muted);y+=20;}
+    else{table(r,'normal');table(r,'pinch');}
+    y+=7;line(M,y,WIDTH);y+=15;
+   }
+  }
+ }
+ if(p.length)pages.push(p);
+ if(!pages.length)throw Error('No weekend dates to export.');
+ // All streams use ASCII; non-ASCII text is escaped as octal WinAnsi bytes.
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+ const ids=[];
+ pages.forEach((commands,i)=>{
+  commands.push(rule+' RG 0.6 w '+M+' 41 m '+(W-M)+' 41 l S',
+   'BT /F1 9 Tf '+muted+' rg 1 0 0 1 '+M+' 26 Tm '+wsPdfLiteral('Guyana time | Commitments are counted per scheduled day.')+' Tj ET',
+   'BT /F1 9 Tf '+muted+' rg 1 0 0 1 '+(W-95)+' 26 Tm '+wsPdfLiteral('Page '+(i+1)+' of '+pages.length)+' Tj ET');
+  const stream=commands.join('\n')+'\n',pageId=objects.length+1,streamId=pageId+1;ids.push(pageId);
+  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamId+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
+ });
+ objects[1]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.map(id=>id+' 0 R').join(' ')+'] >>';
+ let pdf='%PDF-1.4\n',offsets=[0];
+ objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
+ const xref=pdf.length;pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+ return new Uint8Array([...pdf].map(ch=>ch.charCodeAt(0)));
+}
+function wsExportPdf(team,date=''){
+ if(!wsVisible()||!wsDataReady||wsDataCached||wsError||wsBusy||!['ALL',...WS_TEAMS].includes(team)||(date&&!wsDates(wsMonth).includes(date)))return;
+ try{
+  const scope=team==='ALL'?'Both teams':wsTeamLabel(team),records=wsRecords(team,date);
+  const bytes=wsBuildPdf(records,wsMonth,scope+(date?' / '+wsDateLabel(date):'')),blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download='BDS_Weekend_Commitments_'+(date||wsMonth)+'_'+scope.replace(/ /g,'_')+'.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }catch(e){wsSetStatus('PDF export failed: '+(e.message||e),'error');}
+}
+
+// Whole-month editor: one draft includes every weekend date for both teams.
+// It commits all changed date/team documents in a single Firestore transaction.
+let wsPlan=null,wsPlanSequence=0;
+function wsPlanCloneRows(rows){return rows.map(r=>({...r}));}
+function wsPlanDateList(day){return wsDates(wsMonth).filter(d=>wsDay(d)===day);}
+function wsPlanKey(team,day,kind){return team+'_'+day+'_'+kind;}
+function wsPlanStatus(message,state=''){
+ const el=wsEl('ws-plan-status');el.textContent=message;el.dataset.state=state;
+}
+function wsPlanNewId(){return 'draft-'+(++wsPlanSequence);}
+function wsPlanIdentity(row,kind){
+ return kind==='normal'?row.agentId:wsNameKey(row.pinchName);
+}
+function wsPlanGroupIdentity(row,kind){
+ // Like a roster matrix: rows with identical worker, reference and time are combined.
+ return JSON.stringify([wsPlanIdentity(row,kind),row.agentId,row.agentName,row.time,row.campaign,row.pinchName]);
+}
+function wsPlanEqualLists(a,b){return JSON.stringify(a.normal)===JSON.stringify(b.normal)&&JSON.stringify(a.pinch)===JSON.stringify(b.pinch);}
+function wsPlanOpen(){
+ if(!wsCanEdit()||!rosterLoaded||wsPlan)return;
+ const baseline=new Map(),groups={};
+ for(const team of WS_TEAMS)for(const day of WS_DAYS)for(const kind of WS_KINDS)groups[wsPlanKey(team,day,kind)]=[];
+ wsPlan={month:wsMonth,groups,baseline,dirty:false,remoteChanged:false};
+ for(const date of wsDates(wsMonth))for(const team of WS_TEAMS){
+  const data=wsDoc(date,team),copy={normal:wsPlanCloneRows(data.normal),pinch:wsPlanCloneRows(data.pinch)};
+  baseline.set(wsKey(date,team),copy);
+  for(const kind of WS_KINDS){
+   const items=groups[wsPlanKey(team,wsDay(date),kind)];
+   for(const row of copy[kind]){
+    const identity=wsPlanGroupIdentity(row,kind);
+    let item=items.find(r=>r.groupIdentity===identity&&!r.dates.has(date));
+    if(!item){item={...row,planId:wsPlanNewId(),groupIdentity:identity,dates:new Set(),sourceIds:new Map()};items.push(item);}
+    item.dates.add(date);item.sourceIds.set(date,row.rowId);
+   }
+  }
+ }
+ wsEl('ws-plan-context').textContent=wsMonthLabel(wsMonth)+' · '+wsPlanDateList('SAT').length+' Saturdays · '+wsPlanDateList('SUN').length+' Sundays · Berbice & Providence';
+ wsPlanStatus('Draft only. Existing commitments are loaded; save once to update the entire month.');
+ wsPlanRender();wsEl('ws-month-dialog').showModal();
+}
+function wsPlanClose(force=false){
+ if(!wsPlan)return;
+ if(wsBusy&&!force)return;
+ if(!force&&wsPlan.dirty&&!confirm('Discard unsaved changes to the full month schedule?'))return;
+ if(wsEditor?.plan)wsCloseDialog(true);
+ if(wsEl('ws-month-dialog').open)wsEl('ws-month-dialog').close();
+ wsPlan=null;wsEl('ws-plan-groups').innerHTML='';wsPlanUpdateButtons();
+}
+function wsPlanFind(planId){
+ if(!wsPlan)return null;
+ for(const team of WS_TEAMS)for(const day of WS_DAYS)for(const kind of WS_KINDS){
+  const group=wsPlan.groups[wsPlanKey(team,day,kind)],index=group.findIndex(r=>r.planId===planId);
+  if(index>=0)return {team,day,kind,group,index,row:group[index]};
+ }
+ return null;
+}
+function wsPlanCounts(){
+ const counts={normal:0,pinch:0};
+ if(wsPlan)for(const team of WS_TEAMS)for(const day of WS_DAYS)for(const kind of WS_KINDS){
+  for(const row of wsPlan.groups[wsPlanKey(team,day,kind)])counts[kind]+=row.dates.size;
+ }
+ return counts;
+}
+function wsPlanUpdateCounts(){
+ const counts=wsPlanCounts();
+ wsEl('ws-plan-total').textContent=String(counts.normal+counts.pinch);
+ wsEl('ws-plan-normal-count').textContent=String(counts.normal);
+ wsEl('ws-plan-pinch-count').textContent=String(counts.pinch);
+}
+function wsPlanUpdateButtons(){
+ const open=wsEl('ws-plan-open');if(open)open.disabled=!wsCanEdit()||!rosterLoaded;
+ if(!wsPlan)return;
+ const can=wsCanEdit();
+ wsEl('ws-plan-save').disabled=!can||!wsPlan.dirty;
+ wsEl('ws-plan-groups').querySelectorAll('button,input').forEach(el=>el.disabled=!can);
+}
+function wsPlanMarkDirty(){
+ if(!wsPlan)return;wsPlan.dirty=true;wsPlanUpdateCounts();wsPlanUpdateButtons();
+ wsPlanStatus(wsPlan.remoteChanged?'Draft changed. Another administrator changed the saved schedule; conflicting dates will be checked before saving.':'Unsaved monthly changes. Use Save Full Month Schedule when ready.');
+}
+function wsPlanWatchRemote(){
+ if(!wsPlan||wsPlan.month!==wsMonth||!wsDataReady||wsBusy)return;
+ wsPlan.remoteChanged=[...wsPlan.baseline].some(([key,old])=>!wsPlanEqualLists(old,wsDocs.get(key)||{normal:[],pinch:[]}));
+ if(wsPlan.remoteChanged)wsPlanStatus('Another administrator updated this month. Your draft is kept; any conflicting changed dates will be blocked on save.');
+}
+function wsPlanDateShort(date){return new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});}
+function wsPlanRender(){
+ if(!wsPlan)return;
+ wsEl('ws-plan-groups').innerHTML=WS_TEAMS.flatMap(team=>WS_DAYS.map(day=>{
+  const dates=wsPlanDateList(day);
+  const totals=WS_KINDS.map(kind=>wsPlan.groups[wsPlanKey(team,day,kind)].reduce((n,r)=>n+r.dates.size,0));
+  return '<section class="ws-plan-group"><div class="ws-plan-group-head"><h4>'+wsTeamLabel(team)+' · '+wsDayLabel(day)+'s</h4><span class="ws-muted">'+dates.length+' dates</span></div>'+
+  WS_KINDS.map(kind=>{
+   const pinch=kind==='pinch',rows=wsPlan.groups[wsPlanKey(team,day,kind)];
+   return '<div class="ws-plan-section-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+'</h5><button type="button" class="ws-btn primary" data-plan-action="add" data-team="'+team+'" data-day="'+day+'" data-kind="'+kind+'">'+(pinch?'+ Pinch hitter':'+ Select agents')+'</button></div>'+
+   '<div class="ws-table-wrap"><table class="ws-table ws-plan-table"><thead><tr><th>'+(pinch?'Pinch hitter / BDS agent':'BDS agent / ID')+'</th><th>Schedule</th>'+dates.map(d=>'<th class="ws-plan-date">'+wsEsc(wsPlanDateShort(d))+'</th>').join('')+'<th>Actions</th></tr></thead><tbody>'+
+   (rows.length?rows.map(row=>{
+    const pid=wsEsc(row.planId),person=pinch?'<div class="ws-plan-person">'+wsEsc(row.pinchName)+'</div><div class="ws-muted">'+(row.agentId?wsEsc(row.agentName+' · '+row.agentId):'BDS agent not assigned')+'</div>':'<div class="ws-plan-person">'+wsEsc(row.agentName)+'</div><div class="ws-muted">ID: '+wsEsc(row.agentId)+'</div>';
+    return '<tr><td>'+person+'</td><td class="ws-plan-time"><input type="time" data-plan-time="'+pid+'" value="'+wsEsc(row.time)+'" aria-label="Schedule time for '+wsEsc(pinch?row.pinchName:row.agentName)+'" required></td>'+
+    dates.map(d=>'<td class="ws-plan-date"><input type="checkbox" data-plan-date="'+d+'" data-plan-id="'+pid+'" aria-label="'+wsEsc((pinch?row.pinchName:row.agentName)+' on '+wsDateLabel(d))+'" '+(row.dates.has(d)?'checked':'')+'></td>').join('')+
+    '<td><div class="ws-row-actions"><button type="button" class="ws-btn" data-plan-action="all" data-plan-id="'+pid+'">All dates</button><button type="button" class="ws-btn" data-plan-action="edit" data-plan-id="'+pid+'">Edit</button><button type="button" class="ws-btn danger" data-plan-action="remove" data-plan-id="'+pid+'">Remove</button></div></td></tr>';
+   }).join(''):'<tr><td colspan="'+(dates.length+3)+'" class="ws-empty">No '+(pinch?'pinch hitters':'regular agents')+' selected. Add them once for the entire month.</td></tr>')+'</tbody></table></div>';
+  }).join('')+'</section>';
+ })).join('');
+ wsPlanUpdateCounts();wsPlanUpdateButtons();
+}
+function wsPlanOpenEditor(team,day,kind,planId=''){
+ if(!wsPlan||!wsCanEdit()||!rosterLoaded||!WS_TEAMS.includes(team)||!WS_DAYS.includes(day)||!WS_KINDS.includes(kind))return;
+ const item=planId?wsPlanFind(planId):null;
+ if(planId&&(!item||item.team!==team||item.day!==day||item.kind!==kind))return;
+ const row=item?.row||null,pinch=kind==='pinch',date=wsPlanDateList(day)[0];
+ wsEditor={date,team,kind,rowId:'',original:row?{...row}:null,multi:!pinch&&!row,plan:true,planDay:day,planId};
+ wsSelected=new Map();if(row?.agentId)wsSelected.set(row.agentId,{agentId:row.agentId,agentName:row.agentName});
+ wsEl('ws-dialog-title').textContent=(row?'Edit ':'Add ')+(pinch?'pinch hitter':row?'agent':'regular agents');
+ wsEl('ws-dialog-context').textContent=wsTeamLabel(team)+' · '+wsDayLabel(day)+'s · '+wsMonthLabel(wsMonth);
+ wsEl('ws-pinch-wrap').hidden=!pinch;wsEl('ws-pinch-name').required=pinch;wsEl('ws-pinch-name').value=row?.pinchName||'';
+ wsEl('ws-agent-picker-label').textContent=pinch?'BDS agent being covered (optional until assigned)':row?'Select BDS agent':'Select one or more regular agents';
+ wsEl('ws-entry-time').value=row?.time||wsDefaultTime(team,date,kind);
+ wsEl('ws-agent-search').value='';wsEl('ws-agent-picker').open=true;
+ wsEl('ws-save-entry').textContent=row?'Update monthly draft':pinch?'Add pinch hitter to month':'Add selected agents to month';
+ wsEl('ws-form-status').hidden=true;wsEl('ws-form-status').textContent='';
+ wsRenderPicker();wsEl('ws-dialog').showModal();wsUpdateFormState();
+}
+function wsPlanEditorSubmit(editor,rows){
+ if(!wsPlan||wsPlan.month!==wsMonth)throw Error('Open the month planner again.');
+ const group=wsPlan.groups[wsPlanKey(editor.team,editor.planDay,editor.kind)],dates=wsPlanDateList(editor.planDay);
+ let added=0,skipped=0;
+ if(editor.planId){
+  const item=wsPlanFind(editor.planId);if(!item)throw Error('This draft row no longer exists.');
+  const row=rows[0];Object.assign(item.row,row); // preserve selected dates and original date-specific IDs
+ }else{
+  for(const row of rows){
+   // Identical rows can be combined by using the existing row's date checkboxes.
+   const duplicate=group.find(x=>wsPlanIdentity(x,editor.kind)===wsPlanIdentity(row,editor.kind)&&x.agentId===row.agentId&&x.time===row.time);
+   if(duplicate){skipped++;continue;}
+   group.push({...row,planId:wsPlanNewId(),dates:new Set(dates),sourceIds:new Map()});added++;
+  }
+ }
+ if(editor.planId||added)wsPlanMarkDirty();
+ wsPlanRender();wsCloseDialog(true);
+ if(skipped)wsPlanStatus(skipped+' matching worker(s) already in this monthly list. Tick the dates on their existing row.');
+}
+function wsPlanBuild(){
+ if(!wsPlan||wsPlan.month!==wsMonth)throw Error('Open the month planner again.');
+ const next=new Map();
+ for(const date of wsDates(wsMonth))for(const team of WS_TEAMS)next.set(wsKey(date,team),{date,team,normal:[],pinch:[]});
+ for(const team of WS_TEAMS)for(const day of WS_DAYS)for(const kind of WS_KINDS){
+  for(const row of wsPlan.groups[wsPlanKey(team,day,kind)]){
+   if(!row.dates.size)continue;
+   if(!wsValidTime(row.time))throw Error('Choose a valid time for '+(kind==='normal'?row.agentName:row.pinchName)+'.');
+   if(kind==='normal'&&(!row.agentId||!row.agentName))throw Error('Select a valid agent.');
+   if(kind==='pinch'&&!String(row.pinchName||'').trim())throw Error('Enter the full name of the pinch hitter.');
+   const active=new Map(wsRosterFor(team).map(a=>[String(a.userId),a.name]));
+   for(const date of row.dates){
+    const doc=next.get(wsKey(date,team));
+    if(!doc||wsDay(date)!==day)throw Error('An invalid date was selected.');
+    const list=doc[kind],identity=wsPlanIdentity(row,kind);
+    if(list.some(r=>wsPlanIdentity(r,kind)===identity))throw Error((kind==='normal'?row.agentName:row.pinchName)+' is scheduled twice for '+wsTeamLabel(team)+' on '+wsDateLabel(date)+'. Untick one of the duplicate dates.');
+    const base=wsPlan.baseline.get(wsKey(date,team))[kind];
+    const old=base.find(r=>r.rowId===row.sourceIds.get(date));
+    // Allow retained historical IDs, but do not apply an inactive or moved agent to new dates.
+    if(row.agentId&&!active.has(row.agentId)&&old?.agentId!==row.agentId)throw Error(row.agentName+' is no longer an active agent in '+wsTeamLabel(team)+'. Untick new dates or select another agent.');
+    list.push({rowId:old?.rowId||wsNewId(),agentId:row.agentId,agentName:row.agentName,pinchName:row.pinchName,time:row.time,campaign:row.campaign||'BDS CR'});
+   }
+  }
+ }
+ const changes=[];
+ for(const [key,doc] of next){
+  const prior=wsPlan.baseline.get(key);
+  for(const kind of WS_KINDS){
+   // Keep the original row order; append newly scheduled people.
+   const order=new Map(prior[kind].map((r,i)=>[r.rowId,i]));
+   doc[kind].sort((a,b)=>(order.get(a.rowId)??Number.MAX_SAFE_INTEGER)-(order.get(b.rowId)??Number.MAX_SAFE_INTEGER));
+  }
+  if(!wsPlanEqualLists(doc,prior))changes.push({key,doc,prior});
+ }
+ return changes;
+}
+async function wsPlanSave(){
+ if(!wsPlan||!wsPlan.dirty||!wsCanEdit())return;
+ let changes;
+ try{changes=wsPlanBuild();}catch(e){wsPlanStatus(e.message||String(e),'error');return;}
+ if(!changes.length){wsPlan.dirty=false;wsPlanUpdateButtons();wsPlanStatus('No changes to save.');return;}
+ const count=wsPlanCounts(),removed=changes.reduce((n,c)=>n+WS_KINDS.reduce((m,k)=>m+c.prior[k].filter(old=>!c.doc[k].some(row=>row.rowId===old.rowId)).length,0),0);
+ if(!confirm('Save the full '+wsMonthLabel(wsMonth)+' schedule for both teams? '+(count.normal+count.pinch)+' total commitments in this draft.'+(removed?' This will remove '+removed+' previously saved commitment(s).':'')))return;
+ const gen=wsGeneration,user={...currentUser},month=wsMonth;
+ let saved=false;
+ wsSetBusy(true);wsPlanUpdateButtons();wsPlanStatus('Saving the entire month to Firebase…');
+ try{
+  await ensureFirebaseAuth();
+  await db.runTransaction(async tx=>{
+   await wsVerifyAdmin(tx,user,gen);
+   const refs=changes.map(c=>db.collection('weekend_schedules').doc(c.key));
+   // All transaction reads must happen before any write.
+   const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
+   for(let i=0;i<changes.length;i++){
+    const latest=snapshots[i].data()||{},lists={normal:wsRows(latest,'normal'),pinch:wsRows(latest,'pinch')};
+    if(!wsPlanEqualLists(lists,changes[i].prior))throw Error('Another administrator changed '+wsTeamLabel(changes[i].doc.team)+' on '+wsDateLabel(changes[i].doc.date)+'. No monthly changes were saved. Reopen the planner to load the latest schedule.');
+   }
+   if(gen!==wsGeneration||month!==wsMonth||!wsCan())throw Error('Schedule or admin session changed. Open the planner again.');
+   for(let i=0;i<changes.length;i++){
+    const d=changes[i].doc;
+    tx.set(refs[i],{month,date:d.date,team:d.team,normal:d.normal,pinch:d.pinch,updatedBy:user.username,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+   }
+  });
+  if(gen!==wsGeneration)return;
+  saved=true;wsPlanClose(true);
+ }catch(e){if(gen===wsGeneration&&wsPlan)wsPlanStatus('Not saved: '+wsErrorText(e),'error');}
+ finally{if(gen===wsGeneration){wsSetBusy(false);wsPlanUpdateButtons();if(saved)wsSetStatus('Full month schedule saved and synced across all admins.','ok');}}
+}
+wsEl('ws-month-dialog').addEventListener('cancel',e=>{e.preventDefault();wsPlanClose();});
+wsEl('ws-plan-groups').addEventListener('change',e=>{
+ const el=e.target;if(!wsPlan||wsBusy)return;
+ const item=wsPlanFind(el.dataset.planId||el.dataset.planTime||'');if(!item)return;
+ if(el.dataset.planDate){
+  if(!wsPlanDateList(item.day).includes(el.dataset.planDate))return;
+  if(el.checked)item.row.dates.add(el.dataset.planDate);else item.row.dates.delete(el.dataset.planDate);
+ }else if(el.dataset.planTime)item.row.time=el.value;
+ wsPlanMarkDirty();
+});
+wsEl('ws-plan-groups').addEventListener('click',e=>{
+ const el=e.target.closest('button[data-plan-action]');if(!el||el.disabled||!wsPlan||!wsCanEdit())return;
+ const action=el.dataset.planAction;
+ if(action==='add'){wsPlanOpenEditor(el.dataset.team,el.dataset.day,el.dataset.kind);return;}
+ const item=wsPlanFind(el.dataset.planId||'');if(!item)return;
+ if(action==='all')item.row.dates=new Set(wsPlanDateList(item.day));
+ else if(action==='remove'){item.group.splice(item.index,1);}
+ else if(action==='edit'){wsPlanOpenEditor(item.team,item.day,item.kind,item.row.planId);return;}
+ wsPlanMarkDirty();wsPlanRender();
+});
+
 </script>
 </body>
 </html>
