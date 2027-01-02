@@ -2439,6 +2439,20 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
 .ws-dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
 @media(max-width:760px){.ws-default-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.ws-kpi{padding:10px;}.ws-kpi strong{font-size:1.45rem;}.ws-kpi span{font-size:.66rem;}.ws-date-block,.ws-team{padding:9px;}.ws-toolbar label{flex:1;min-width:135px;}.ws-table th,.ws-table td{padding:6px;}}
 #admin-weekend [hidden],#ws-dialog [hidden]{display:none!important;}
+/* Read-only, on-demand Gmail lookup in saved pinch hitter rows. */
+#admin-weekend .ws-gmail-action{color:#93c5fd;border-color:#42628b;background:#172b44}
+#admin-weekend .ws-gmail-action:hover{color:#dbeafe;border-color:#60a5fa}
+.ws-gmail-shell{display:grid;gap:12px;padding:20px}
+.ws-gmail-shell .ws-head{margin:0}
+.ws-gmail-shell p{margin:0}
+.ws-gmail-rep{display:grid;gap:4px;padding:12px;border:1px solid #304361;border-radius:9px;background:#0b1424}
+.ws-gmail-rep strong{font-size:.9rem;overflow-wrap:anywhere}
+.ws-gmail-password-label{display:grid;gap:5px}
+.ws-gmail-password-row{display:flex;align-items:stretch;gap:7px}
+#ws-gmail-dialog input{font:inherit;font-size:.85rem;color:var(--text);border:1px solid #304361;border-radius:8px;padding:10px;background:#080f1f;width:100%;min-width:0;user-select:text}
+#ws-gmail-dialog input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#ws-gmail-dialog .ws-status{overflow-wrap:anywhere}
+
 /* Date-specific ID availability and monthly checkbox conflicts */
 .ws-id-availability{margin:0 0 12px;padding:10px 12px;background:#101a2d;border:1px solid #30445f;border-radius:9px;}
 .ws-id-availability summary{cursor:pointer;font-size:.8rem;font-weight:800;color:var(--accent2);}
@@ -3556,6 +3570,7 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
           <button id="ws-ph-tab-rotation" class="ws-btn" type="button" role="tab" aria-selected="false" aria-controls="ws-rotation-view" onclick="wsPhSwitchView('rotation')">Saturday Rotation</button>
           <button id="ws-ph-tab-audit" class="ws-btn" type="button" role="tab" aria-selected="false" aria-controls="ws-audit-view" onclick="wsPhSwitchView('audit')">Change History</button>
         </div>
+        <div id="ws-att-link-status" class="ws-status" role="status" aria-live="polite">Connecting to regular attendance…</div>
         <section id="ws-schedule-view" class="ws-tab-panel" role="tabpanel" aria-labelledby="ws-ph-tab-schedule">
         <div class="ws-head">
           <div><h2>Weekend Schedule</h2><p class="ws-muted">The month defaults to the upcoming weekend. Open a numbered weekend to manage its Saturday and Sunday commitments.</p></div>
@@ -3712,6 +3727,18 @@ body:not(.is-admin) .top-tabs .nav-row-admin{display:none!important;}
         <div id="ws-bulk-status" class="ws-status" role="status" hidden></div>
         <div class="ws-dialog-actions"><button type="button" class="ws-btn" id="ws-bulk-cancel" onclick="wsBulkClose()">Cancel</button><button type="submit" class="ws-btn primary" id="ws-bulk-save">Save pinch hitters</button></div>
       </form>
+    </dialog>
+
+    <dialog id="ws-gmail-dialog" class="ws-dialog" aria-labelledby="ws-gmail-title">
+      <div class="ws-gmail-shell">
+        <div class="ws-head"><h3 id="ws-gmail-title">BDS Gmail login</h3><button type="button" class="ws-btn" onclick="wsGmailClose()" aria-label="Close Gmail login">✕</button></div>
+        <p id="ws-gmail-context" class="ws-muted"></p>
+        <div class="ws-gmail-rep"><span class="ws-muted">Assigned BDS rep</span><strong id="ws-gmail-rep"></strong></div>
+        <label class="ws-label" for="ws-gmail-email">Gmail / email<input id="ws-gmail-email" type="text" autocomplete="off" spellcheck="false" readonly></label>
+        <div class="ws-gmail-password-label"><label class="ws-label" for="ws-gmail-password">Password</label><div class="ws-gmail-password-row"><input id="ws-gmail-password" type="password" autocomplete="off" spellcheck="false" readonly><button type="button" id="ws-gmail-show" class="ws-btn" onclick="wsGmailToggle()" aria-label="Show or hide saved password" aria-pressed="false" disabled>Show</button></div></div>
+        <p class="ws-status" id="ws-gmail-status" role="status" aria-live="polite"></p>
+        <div class="ws-dialog-actions"><button type="button" class="ws-btn primary" onclick="wsGmailClose()">Done</button></div>
+      </div>
     </dialog>
 
     <dialog id="ws-dialog" class="ws-dialog" aria-labelledby="ws-dialog-title">
@@ -7503,8 +7530,7 @@ async function recordFirebaseAdminLogin(authResult){
 
 // ── GREETINGS ──
 function getGreeting(name){
-  const h = new Date().toLocaleString('en-US',{timeZone:'America/Guyana',hour:'numeric',hour12:false});
-  const hr = parseInt(h);
+  const hr = getGuyanaClockParts(getFirebaseNow()).hour;
   if(hr < 12) return `Good morning, ${name}! Let's make today count. 🔥`;
   if(hr < 17) return `Good afternoon, ${name}! Stay focused, close strong. 💪`;
   return `Good evening, ${name}! Finish the shift strong. ⚡`;
@@ -7546,7 +7572,9 @@ async function doLogin(){
         return;
       }
 
+      const loginStamp=await requireFirebaseLoginStamp(),loginDate=getTodayGY(loginStamp);
       currentUser = {
+        loginDate,
         id: 'admin:' + result.username,
         username: result.username,
         name: result.account.displayName || result.username,
@@ -7560,13 +7588,14 @@ async function doLogin(){
       };
 
       await recordFirebaseAdminLogin(result);
-      sessionStorage.setItem('bds_user_'+getTodayGY(), JSON.stringify(currentUser));
+      sessionStorage.setItem('bds_user_'+loginDate, JSON.stringify(currentUser));
       btn.innerHTML = 'ENTER DASHBOARD';
       btn.disabled = false;
       showDashboard();
       roseApplyAdminTabPermissions();
     }catch(e){
       console.error('Firebase admin login failed:', e);
+      currentUser=null;
       errEl.textContent = '⚠ ' + (e.message || 'Firebase administrator login failed.');
       btn.innerHTML = 'ENTER DASHBOARD';
       btn.disabled = false;
@@ -7599,24 +7628,26 @@ async function doLogin(){
     // Step 3 — Firebase sign in and server-time synchronization
     btn.innerHTML = '<span class="spinner"></span>SIGNING IN...';
     await ensureFirebaseAuth();
-    try{ await syncFirebaseClock(); }catch(e){ console.warn('Firebase clock sync failed:', e); }
-    currentUser = {id, ...agentData, isAdmin:false};
+    btn.innerHTML = '<span class="spinner"></span>VERIFYING FIREBASE TIME...';
+    const loginStamp=await requireFirebaseLoginStamp();
+    const login=await prepareAgentLoginTiming(agentData,loginStamp);
+    currentUser = {id, ...agentData, isAdmin:false,loginDate:login.date};
 
-    // Step 4 — Mark attendance (non-blocking — don't fail login if this errors)
+    // Step 4 — Save the trusted login time and attendance in the existing records.
     btn.innerHTML = '<span class="spinner"></span>MARKING ATTENDANCE...';
-    try{ await markAttendanceFirebase(agentData); }catch(e){ console.warn('Attendance mark failed:', e); }
+    try{ await markAttendanceFirebase(agentData,login); }catch(e){ console.warn('Attendance mark failed:', e); }
 
-    // Step 5 — Save session
-    const today = getTodayGY();
+    // Step 5 — Session uses exactly the same Firebase day and login instant.
     try{
-      await db.collection('sessions').doc(id+'_'+today).set({
-        id, name:agentData.name, team:agentData.team,
-        loginTime: firebase.firestore.FieldValue.serverTimestamp(),
-        date: today
+      await db.collection('sessions').doc(id+'_'+login.date).set({
+        id,name:agentData.name,team:agentData.team,loginTime:login.timestamp,
+        date:login.date,attendanceStatus:login.status,shift:login.shift,
+        weekendStartTime:login.weekendTime,clockSource:'firebase-server',
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
       },{merge:true});
     }catch(e){ console.warn('Session save failed:', e); }
 
-    sessionStorage.setItem('bds_user_'+today, JSON.stringify(currentUser));
+    sessionStorage.setItem('bds_user_'+login.date, JSON.stringify(currentUser));
 
     btn.innerHTML = 'ENTER DASHBOARD';
     btn.disabled = false;
@@ -7624,6 +7655,7 @@ async function doLogin(){
 
   }catch(e){
     console.error('Login error:', e);
+    currentUser=null;
     errEl.textContent = '⚠ ' + (e.message || 'Login failed. Please try again.');
     btn.innerHTML = 'ENTER DASHBOARD';
     btn.disabled = false;
@@ -7631,77 +7663,75 @@ async function doLogin(){
 }
 
 // ── MARK ATTENDANCE IN FIREBASE ──
-async function markAttendanceFirebase(agent) {
-  const today  = getTodayGY();
-  const userId = String(agent.userId || agent.id || '').trim();
-  if(!userId) throw new Error('Agent ID is missing');
-
+async function prepareAgentLoginTiming(agent,timestamp){
+  // Only a committed Firebase Timestamp is accepted for a new login.
+  if(typeof timestamp?.toMillis!=='function'||!Number.isFinite(timestamp.toMillis())||timestamp.toMillis()<=0)throw Error('A verified Firebase login timestamp is required.');
+  const date=getTodayGY(timestamp),id=String(agent.userId||agent.id||'').trim();
+  if(!id)throw Error('Agent ID is missing.');
+  const weekendTime=await wsAttLoginStart(id,date);
+  const status=getAttendanceStatus(agent.shift,weekendTime,timestamp);
+  if(!status)throw Error('Could not determine attendance from Firebase time.');
+  return {timestamp,date,status,weekendTime,shift:weekendTime?wsTimeLabel(weekendTime):agent.shift||''};
+}
+async function markAttendanceFirebase(agent,login=null) {
+  if(!login)login=await prepareAgentLoginTiming(agent,await requireFirebaseLoginStamp());
+  const userId=String(agent.userId||agent.id||'').trim();
+  if(!userId||typeof login.timestamp?.toMillis!=='function'||getTodayGY(login.timestamp)!==login.date)throw Error('A verified Firebase login timestamp is required.');
   await ensureFirebaseAuth();
-  const docRef = db.collection('attendance').doc(userId+'_'+today);
-  const fbSnap = await docRef.get();
-  const now    = firebase.firestore.FieldValue.serverTimestamp();
-
-  // One Firebase document per agent per day. Repeated website logins update
-  // the same attendance record instead of creating duplicates elsewhere.
-  if(fbSnap.exists){
-    await docRef.set({
-      id: userId,
-      name: agent.name || '',
-      team: normalizeTeam(agent.team || 'BB'),
-      shift: agent.shift || '',
-      date: today,
-      lastLoginTime: now,
-      loginCount: firebase.firestore.FieldValue.increment(1),
-      source: 'website',
-      updatedAt: now
-    }, {merge:true});
-    return;
-  }
-
-  const status = getAttendanceStatus(agent.shift) || 'P';
-  await docRef.set({
-    id: userId,
-    name: agent.name || '',
-    team: normalizeTeam(agent.team || 'BB'),
-    date: today,
-    status,
-    shift: agent.shift || '',
-    loginTime: now,
-    firstLoginTime: now,
-    lastLoginTime: now,
-    loginCount: 1,
-    source: 'website',
-    createdAt: now,
-    updatedAt: now
-  }, {merge:true});
+  const docRef=db.collection('attendance').doc(userId+'_'+login.date);
+  await db.runTransaction(async tx=>{
+    const fbSnap=await tx.get(docRef),old=fbSnap.data()||{},now=firebase.firestore.FieldValue.serverTimestamp();
+    const shift=login.weekendTime?login.shift:old.weekendAttendanceLinked&&old.shift?old.shift:login.shift;
+    // Preserve manually entered status and first login on repeat logins.
+    const data={id:userId,userId,name:agent.name||'',team:normalizeTeam(agent.team||'BB'),date:login.date,shift,
+      lastLoginTime:login.timestamp,loginCount:firebase.firestore.FieldValue.increment(1),updatedAt:now,clockSource:'firebase-server'};
+    if(login.weekendTime)data.weekendAttendanceLinked=true;
+    if(!fbSnap.exists||!String(old.status||'').trim()){
+      data.status=login.status;data.statusLabel=login.status==='L'?'Late':'Present';data.source='website';data.manualAttendance=false;
+    }
+    if(!old.loginTime)data.loginTime=login.timestamp;
+    if(!old.firstLoginTime)data.firstLoginTime=login.timestamp;
+    if(!fbSnap.exists)data.createdAt=now;
+    tx.set(docRef,data,{merge:true});
+  });
+  return login;
 }
 
-// ── CALCULATE PRESENT OR LATE ──
-function getAttendanceStatus(shift) {
-  try {
-    const nowGY  = new Date(getFirebaseNow().toLocaleString('en-US',{timeZone:'America/Guyana'}));
-    const isSun  = nowGY.getDay() === 0;
-
-    // On Sunday everyone has the same 11:45am shift regardless of their roster shift
-    const shiftStr = isSun ? '11:45am' : (shift || '');
-    if(!shiftStr) return 'P';
-
-    const match = shiftStr.match(/(\d+):(\d+)\s*(am|pm)/i);
-    if(!match) return 'P';
-    let h = parseInt(match[1]), m = parseInt(match[2]);
-    const ampm = match[3].toLowerCase();
-    if(ampm==='pm' && h!==12) h+=12;
-    if(ampm==='am' && h===12) h=0;
-
-    const shiftStart = new Date(nowGY.getFullYear(),nowGY.getMonth(),nowGY.getDate(),h,m,0);
-    const diffMins   = (nowGY - shiftStart) / 60000;
-    if(diffMins > 15) return 'L';
-    return 'P';
-  } catch(e){ return 'P'; }
+// ── GUYANA CALENDAR / PRESENT OR LATE ──
+function firebaseTimeDate(value){
+  let date;
+  if(value instanceof Date)date=value;
+  else if(typeof value?.toMillis==='function')date=new Date(value.toMillis());
+  else if(typeof value?.toDate==='function')date=value.toDate();
+  else if(value&&Number.isFinite(value.seconds))date=new Date(value.seconds*1000+(Number(value.nanoseconds)||0)/1e6);
+  else if(typeof value==='string'||typeof value==='number')date=new Date(value);
+  else throw Error('Firebase timestamp is missing.');
+  if(!Number.isFinite(date.getTime()))throw Error('Invalid Firebase timestamp.');
+  return date;
 }
-
-function getTodayGY(){
-  return getFirebaseNow().toLocaleDateString('en-CA',{timeZone:'America/Guyana'});
+function getGuyanaClockParts(value){
+  const date=firebaseTimeDate(value),parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+    timeZone:'America/Guyana',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+  }).formatToParts(date).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+  const day=parts.year+'-'+parts.month+'-'+parts.day;
+  return {day,hour:Number(parts.hour),minute:Number(parts.minute),second:Number(parts.second),millisecond:date.getUTCMilliseconds(),
+    weekday:new Date(day+'T12:00:00Z').getUTCDay()};
+}
+function getTodayGY(instant=getFirebaseNow()){return getGuyanaClockParts(instant).day;}
+function getAttendanceStatus(shift,weekendTime='',instant=getFirebaseNow()){
+  try{
+    const now=getGuyanaClockParts(instant);
+    const shiftStr=wsValidTime(weekendTime)?wsTimeLabel(weekendTime):now.weekday===0?'11:45am':String(shift||'');
+    if(!shiftStr)return 'P';
+    const match=shiftStr.match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i);
+    if(!match)return 'P'; // Preserve existing behavior for an unset roster shift.
+    let h=Number(match[1]),m=Number(match[2]);const ampm=String(match[3]||'').toLowerCase();
+    if(ampm==='pm'&&h!==12)h+=12;
+    if(ampm==='am'&&h===12)h=0;
+    if(h>23||m>59)return 'P';
+    const actual=now.hour*60+now.minute+now.second/60+now.millisecond/60000;
+    return actual-(h*60+m)>15?'L':'P';
+  }catch(e){console.warn('Attendance time could not be calculated:',e);return '';}
 }
 
 // ── SHOW DASHBOARD ──
@@ -7891,7 +7921,8 @@ async function updateStreak(userId, name){
   try{
     // Today's attendance status
     const attSnap   = await db.collection('attendance').doc(idStr+'_'+today).get();
-    const attStatus = attSnap.exists ? normalizeStatus(attSnap.data().status) : 'P';
+    const attStatus=attSnap.exists?normalizeStatus(attSnap.data().status):'';
+    if(!attStatus)return; // Do not award an on-time streak without saved attendance.
     const isOnTime  = attStatus === 'P';
     const isLate    = attStatus === 'L';
 
@@ -7916,9 +7947,8 @@ async function updateStreak(userId, name){
       return;
     }
 
-    const yesterday   = getYesterdayGY();
-    const nowGY       = new Date(new Date().toLocaleString('en-US',{timeZone:'America/Guyana'}));
-    const weekStart   = getWeekStartGY(nowGY);   // Monday of current week  YYYY-MM-DD
+    const yesterday   = getYesterdayGY(today);
+    const weekStart   = getWeekStartFromCalendarDay(today); // Monday of the verified Guyana week
     const monthStart  = today.substring(0,7)+'-01'; // 1st of current month
 
     // ── DAILY STREAK ──
@@ -7981,10 +8011,11 @@ async function updateStreak(userId, name){
   }
 }
 
-function getYesterdayGY(){
-  const now = new Date(new Date().toLocaleString('en-US',{timeZone:'America/Guyana'}));
-  now.setDate(now.getDate()-1);
-  return now.toLocaleDateString('en-CA',{timeZone:'America/Guyana'});
+function getYesterdayGY(today=getTodayGY()){
+  const day=new Date(today+'T12:00:00Z');day.setUTCDate(day.getUTCDate()-1);return day.toISOString().slice(0,10);
+}
+function getWeekStartFromCalendarDay(today){
+  const day=new Date(today+'T12:00:00Z'),weekday=day.getUTCDay();day.setUTCDate(day.getUTCDate()-(weekday===0?6:weekday-1));return day.toISOString().slice(0,10);
 }
 
 function getWeekStartGY(dateObj){
@@ -8042,15 +8073,18 @@ async function loadAgentStreakForProfile(idStr, name){
 
 // ── MIDNIGHT AUTO-LOGOUT ──
 function scheduleMidnightLogout(){
-  const nowGY = new Date(new Date().toLocaleString('en-US',{timeZone:'America/Guyana'}));
-  const midnight = new Date(nowGY.getFullYear(),nowGY.getMonth(),nowGY.getDate()+1,0,0,0);
-  const ms = midnight - nowGY;
   clearTimeout(midnightTimer);
-  midnightTimer = setTimeout(()=>{ doLogout(true); }, ms);
+  if(!currentUser||!firebaseClockNowOrNull())return;
+  const parts=getGuyanaClockParts(getFirebaseNow());
+  if(!currentUser.loginDate)currentUser.loginDate=parts.day;
+  if(currentUser.loginDate!==parts.day){midnightTimer=setTimeout(()=>{if(currentUser)doLogout(true);},0);return;}
+  const elapsed=(((parts.hour*60+parts.minute)*60+parts.second)*1000)+parts.millisecond;
+  midnightTimer=setTimeout(()=>scheduleMidnightLogout(),Math.max(100,86400000-elapsed+50));
 }
 
 // ── LOGOUT ──
 function doLogout(auto=false){
+  stopDailyAttendanceWatch();
   wsAgentScheduleStop();
   wsStop(true);
   bdsLayoutStopWatch();
@@ -8074,7 +8108,8 @@ function doLogout(auto=false){
   stopRosterPolling(); // stop background sync on logout
   stopRebuttalSync();
   stopRoseUnusedWatch();
-  sessionStorage.removeItem('bds_user_'+getTodayGY());
+  const logoutDate=currentUser?.loginDate||(firebaseClockNowOrNull()?getTodayGY():'');
+  if(logoutDate)sessionStorage.removeItem('bds_user_'+logoutDate);
   currentUser = null;
   accessChatReadIdentity='';accessChatReadIds=new Set();accessChatReadBootstrapped=false;
   accessChatTeamFilter='ALL';accessChatUnreadOnly=false;accessChatSearchQuery='';
@@ -8107,11 +8142,18 @@ async function checkSession(){
   // Pre-load the Firebase roster and create configured Firebase admin accounts in background.
   loadRoster();
   seedConfiguredAdminAccounts().catch(error => console.warn('Firebase admin seed failed:', error));
-  const today = getTodayGY();
+  const sample=await syncFirebaseClock();
+  if(!sample){
+    document.getElementById('login-screen').classList.remove('hidden');
+    document.getElementById('login-err').textContent='Could not verify Firebase time. Reconnect and log in again.';
+    return;
+  }
+  const today=getTodayGY(sample.timestamp);
   const saved = sessionStorage.getItem('bds_user_'+today);
   if(saved){
     try{
       currentUser = JSON.parse(saved);
+      currentUser.loginDate=today;
       if(currentUser.isAdmin){
         if(currentUser.authSource!=='firebase')throw Error('Legacy administrator sessions are retired.');
         await ensureFirebaseAuth();
@@ -8281,125 +8323,115 @@ function init(){
 }
 
 // ── FIREBASE-SYNCHRONIZED CLOCK ──
-// Firestore does not expose a continuous clock endpoint. We write a serverTimestamp,
-// calculate the difference between Firebase and the device clock, then tick locally
-// using that Firebase-derived offset. The offset is refreshed periodically.
-let firebaseClockOffsetMs = 0;
-let firebaseClockIsSynced = false;
-let firebaseClockSyncPromise = null;
-let firebaseClockTickTimer = null;
-let firebaseClockResyncTimer = null;
-let firebaseClockVisibilityBound = false;
+// A committed server timestamp anchors the dashboard to the monotonic browser
+// timer. Changing the device date, time or timezone cannot change that anchor.
+// Login uses the actual committed timestamp, not an offset estimate.
+let firebaseClockAnchor=null;
+let firebaseClockIsSynced=false;
+let firebaseClockSyncPromise=null;
+let firebaseClockTickTimer=null;
+let firebaseClockResyncTimer=null;
+let firebaseClockVisibilityBound=false;
 
-function getFirebaseNow(){
-  return new Date(Date.now() + firebaseClockOffsetMs);
+function firebaseClockMono(){
+  const value=performance.now();
+  if(!Number.isFinite(value))throw Error('A monotonic clock is unavailable.');
+  return value;
 }
-window.getFirebaseNow = getFirebaseNow;
+function firebaseClockNowOrNull(){
+  if(!firebaseClockAnchor)return null;
+  return new Date(firebaseClockAnchor.serverMs+Math.max(0,firebaseClockMono()-firebaseClockAnchor.monoAtCommit));
+}
+function getFirebaseNow(){
+  const value=firebaseClockNowOrNull();
+  if(!value)throw Error('Firebase time has not been verified. Reconnect and try again.');
+  return value;
+}
+window.getFirebaseNow=getFirebaseNow;
 
-function setFirebaseClockStatus(message, state='syncing'){
-  const wrap = document.getElementById('firebase-clock-status');
-  const text = document.getElementById('firebase-clock-status-text');
-  if(text) text.textContent = message;
+function setFirebaseClockStatus(message,state='syncing'){
+  const wrap=document.getElementById('firebase-clock-status'),text=document.getElementById('firebase-clock-status-text');
+  if(text)text.textContent=message;
   if(wrap){
     wrap.classList.remove('synced','fallback');
-    if(state==='synced') wrap.classList.add('synced');
-    if(state==='fallback') wrap.classList.add('fallback');
+    if(state==='synced')wrap.classList.add('synced');
+    if(state==='fallback')wrap.classList.add('fallback');
   }
 }
-
+function firebaseClockWithTimeout(promise,ms=15000){
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Firebase time verification timed out.')),ms);})]).finally(()=>clearTimeout(timer));
+}
+async function firebaseClockProbe(){
+  const user=await ensureFirebaseAuth();
+  if(!user?.uid)throw Error('Firebase authentication is unavailable.');
+  const ref=db.collection('sessions').doc('_clock_sync_'+user.uid);
+  // Reuse the existing per-user clock document. A random request token rejects
+  // responses overwritten by a second browser tab using the same Firebase UID.
+  for(let attempt=0;attempt<2;attempt++){
+    const requestId=typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+    const before=firebaseClockMono();
+    await ref.set({type:'firebase-clock-sync',requestId,serverTime:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    const after=firebaseClockMono(),snap=await ref.get({source:'server'}),data=snap.exists?snap.data()||{}:{};
+    if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error('Firebase returned an unconfirmed clock sample.');
+    if(data.requestId!==requestId){if(attempt===0)continue;throw Error('Firebase clock sample was replaced by another request.');}
+    const timestamp=data.serverTime,serverMs=typeof timestamp?.toMillis==='function'?timestamp.toMillis():NaN;
+    if(!Number.isFinite(serverMs)||serverMs<=0)throw Error('Firebase did not return a committed server timestamp.');
+    return {timestamp,serverMs,monoAtCommit:(before+after)/2};
+  }
+  throw Error('Firebase time could not be verified.');
+}
 async function syncFirebaseClock(){
-  if(firebaseClockSyncPromise) return firebaseClockSyncPromise;
-
-  firebaseClockSyncPromise = (async()=>{
+  if(firebaseClockSyncPromise)return firebaseClockSyncPromise;
+  firebaseClockSyncPromise=(async()=>{
     setFirebaseClockStatus('Syncing Firebase time…','syncing');
     try{
-      const user = await ensureFirebaseAuth();
-      const uid = user && user.uid ? user.uid : 'browser';
-      // Reuse the existing sessions collection so current Firestore permissions apply.
-      // The document has no agent id/date, so it is excluded from attendance/session queries.
-      const ref = db.collection('sessions').doc('_clock_sync_'+uid);
-      const clientBefore = Date.now();
-
-      await ref.set({
-        type: 'firebase-clock-sync',
-        serverTime: firebase.firestore.FieldValue.serverTimestamp(),
-        clientTimeMs: clientBefore,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      },{merge:true});
-
-      const clientAfterWrite = Date.now();
-      const snap = await ref.get({source:'server'});
-      const serverTime = snap.exists ? snap.data().serverTime : null;
-
-      if(!serverTime || typeof serverTime.toMillis !== 'function'){
-        throw new Error('Firebase did not return a committed server timestamp.');
-      }
-
-      // The write commit is estimated near the middle of the write round-trip.
-      const estimatedClientAtCommit = (clientBefore + clientAfterWrite) / 2;
-      firebaseClockOffsetMs = serverTime.toMillis() - estimatedClientAtCommit;
-      firebaseClockIsSynced = true;
-
-      const differenceSeconds = Math.round(firebaseClockOffsetMs / 1000);
-      const differenceLabel = Math.abs(differenceSeconds) >= 2
-        ? ` · device adjusted ${differenceSeconds > 0 ? '+' : ''}${differenceSeconds}s`
-        : '';
-      setFirebaseClockStatus('Firebase time synced'+differenceLabel,'synced');
-      return getFirebaseNow();
+      const sample=await firebaseClockWithTimeout(firebaseClockProbe());
+      firebaseClockAnchor=sample;firebaseClockIsSynced=true;
+      setFirebaseClockStatus('Firebase server time synced','synced');
+      return sample;
     }catch(error){
-      firebaseClockIsSynced = false;
-      firebaseClockOffsetMs = 0;
-      setFirebaseClockStatus('Firebase unavailable · using device time','fallback');
-      console.warn('Firebase clock synchronization failed:', error);
-      return getFirebaseNow();
-    }finally{
-      firebaseClockSyncPromise = null;
-    }
+      firebaseClockIsSynced=false;
+      setFirebaseClockStatus(firebaseClockAnchor?'Firebase unavailable · last verified clock':'Firebase time unavailable · reconnect','fallback');
+      console.warn('Firebase clock synchronization failed:',error);
+      return null;
+    }finally{firebaseClockSyncPromise=null;}
   })();
-
   return firebaseClockSyncPromise;
 }
-
+// A login always obtains a new, server-confirmed sample even if a periodic
+// sync was already running. Cached or device time is never accepted.
+async function requireFirebaseLoginStamp(){
+  if(firebaseClockSyncPromise)await firebaseClockSyncPromise;
+  const sample=await syncFirebaseClock();
+  if(!sample||!firebaseClockIsSynced)throw Error('Could not verify Firebase time. Check your internet connection and try logging in again. No login attendance has been recorded.');
+  return sample.timestamp;
+}
 function startClocks(){
   const zones=[
-    {id:'clock-et',tz:'America/New_York'},
-    {id:'clock-ct',tz:'America/Chicago'},
-    {id:'clock-mt',tz:'America/Denver'},
-    {id:'clock-pt',tz:'America/Los_Angeles'},
-    {id:'clock-ak',tz:'America/Anchorage'},
-    {id:'clock-hi',tz:'Pacific/Honolulu'}
+    {id:'clock-et',tz:'America/New_York'},{id:'clock-ct',tz:'America/Chicago'},
+    {id:'clock-mt',tz:'America/Denver'},{id:'clock-pt',tz:'America/Los_Angeles'},
+    {id:'clock-ak',tz:'America/Anchorage'},{id:'clock-hi',tz:'Pacific/Honolulu'}
   ];
-
   function tick(){
-    const firebaseNow = getFirebaseNow();
+    const now=firebaseClockNowOrNull();
     zones.forEach(z=>{
-      const el=document.getElementById(z.id);
-      if(!el)return;
-      el.textContent=firebaseNow.toLocaleTimeString('en-US',{
-        timeZone:z.tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true
-      });
+      const el=document.getElementById(z.id);if(!el)return;
+      el.textContent=now?now.toLocaleTimeString('en-US',{timeZone:z.tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}):'--:--';
     });
+    if(now&&currentUser?.loginDate&&getTodayGY(now)!==currentUser.loginDate)doLogout(true);
   }
-
-  if(firebaseClockTickTimer) clearInterval(firebaseClockTickTimer);
-  if(firebaseClockResyncTimer) clearInterval(firebaseClockResyncTimer);
-
+  function refresh(){return syncFirebaseClock().then(()=>{tick();if(currentUser)scheduleMidnightLogout();});}
+  if(firebaseClockTickTimer)clearInterval(firebaseClockTickTimer);
+  if(firebaseClockResyncTimer)clearInterval(firebaseClockResyncTimer);
   tick();
-  firebaseClockTickTimer = setInterval(tick,1000);
-  syncFirebaseClock().then(tick);
-
-  // Refresh the Firebase offset every five minutes to correct device drift.
-  firebaseClockResyncTimer = setInterval(()=>{
-    syncFirebaseClock().then(tick);
-  },5*60*1000);
-
-  // Resync after returning to a sleeping/background browser tab.
+  firebaseClockTickTimer=setInterval(tick,1000);
+  if(!firebaseClockIsSynced)void refresh();
+  firebaseClockResyncTimer=setInterval(refresh,5*60*1000);
   if(!firebaseClockVisibilityBound){
-    firebaseClockVisibilityBound = true;
-    document.addEventListener('visibilitychange',()=>{
-      if(document.visibilityState==='visible') syncFirebaseClock().then(tick);
-    });
-    window.addEventListener('online',()=>syncFirebaseClock().then(tick));
+    firebaseClockVisibilityBound=true;
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refresh();});
+    window.addEventListener('online',()=>void refresh());
   }
 }
 
@@ -9751,6 +9783,7 @@ function roseBulkDeleteArchivedSelected(){ return roseDeleteArchivedProfiles([..
 function switchTab(tab){
   if(currentUser?.isAdmin && !roseAllowedDashboardTab(tab))return;
   if(tab==='access-chat' && !accessCanUseChat())return;
+  stopDailyAttendanceWatch();
   wsStop();
   document.querySelectorAll('.tab-page').forEach(p=>{
     p.classList.remove('active');
@@ -9825,6 +9858,12 @@ let dailyGoal = 300;
 let attFilter     = 'all';
 let attTeamFilter = 'all'; // 'all', 'BB', 'PR'
 let attendanceSelectedDate = '';
+let _dailyAttendanceListener=null,_dailyAttendanceEpoch=0;
+function stopDailyAttendanceWatch(){
+  _dailyAttendanceEpoch++;
+  if(_dailyAttendanceListener){try{_dailyAttendanceListener();}catch(e){}}
+  _dailyAttendanceListener=null;
+}
 let selectedAttendanceAgents = new Set();
 let currentAttVisibleIds = [];
 
@@ -9941,6 +9980,7 @@ function switchAdminTab(tab, btn){
   }
   if(tab!=='unused') stopRoseUnusedWatch();
   if(tab!=='weekend') wsStop();
+  if(tab!=='attendance') stopDailyAttendanceWatch();
   // Hide all regular tab pages
   document.querySelectorAll('.tab-page').forEach(p=>{
     p.classList.remove('active');
@@ -10140,19 +10180,21 @@ async function loadAdminOverview(){
           // Rep has a session but no attendance record
           // Look up their shift from ROSTER to correctly determine Present vs Late
           const rosterAgent = ROSTER[sid] || Object.values(ROSTER).find(r=>r.name===d.name);
-          const shift = rosterAgent ? (rosterAgent.shift||'') : '';
-          const status = getAttendanceStatus(shift) || 'P';
+          const shift=d.shift||(rosterAgent?rosterAgent.shift||'':'');
+          let loginInstant;
+          try{loginInstant=firebaseTimeDate(d.loginTime);if(getTodayGY(loginInstant)!==today)return;}catch(e){return;}
+          const status=d.clockSource==='firebase-server'&&['P','L'].includes(d.attendanceStatus)?d.attendanceStatus:getAttendanceStatus(shift,d.weekendStartTime||'',loginInstant);
+          if(!status)return;
           allAttRecords.push({
-            id: sid, name: d.name||'', team: d.team||'',
-            date: today, status, shift
+            id:sid,name:d.name||'',team:d.team||'',date:today,status,shift,loginTime:d.loginTime
           });
           // Also backfill Firebase so next refresh doesn't need the fallback
           db.collection('attendance').doc(sid+'_'+today).set({
             id: sid, name: d.name||'', team: normalizeTeam(d.team||''),
             date: today, status, shift,
-            loginTime: d.loginTime || firebase.firestore.FieldValue.serverTimestamp(),
-            firstLoginTime: d.loginTime || firebase.firestore.FieldValue.serverTimestamp(),
-            lastLoginTime: d.loginTime || firebase.firestore.FieldValue.serverTimestamp(),
+            loginTime:d.loginTime,
+            firstLoginTime:d.loginTime,
+            lastLoginTime:d.loginTime,
             loginCount: 1,
             source: 'website-session-backfill',
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -10242,31 +10284,26 @@ async function loadAdminOverview(){
 
 // ── LOAD DAILY ATTENDANCE ──
 async function loadAdminAttendance(){
-  const today = getTodayGY();
-  const picker = document.getElementById('att-date-picker');
-  if(picker && !picker.value) picker.value = today;
-  attendanceSelectedDate = (picker && picker.value) ? picker.value : today;
-
-  const dateEl = document.getElementById('att-date');
-  if(dateEl){
-    const selected = new Date(attendanceSelectedDate+'T12:00:00');
-    dateEl.textContent = selected.toLocaleDateString('en-US',{
-      timeZone:'America/Guyana', weekday:'long', month:'long', day:'numeric', year:'numeric'
-    });
-  }
-
-  if(!rosterLoaded) await loadRoster();
-
+  stopDailyAttendanceWatch();
+  const epoch=_dailyAttendanceEpoch,today=getTodayGY(),picker=document.getElementById('att-date-picker');
+  if(picker&&!picker.value)picker.value=today;
+  attendanceSelectedDate=picker?.value||today;
+  const date=attendanceSelectedDate,owner=currentUser?.username||currentUser?.id;
+  const valid=()=>epoch===_dailyAttendanceEpoch&&currentUser?.isAdmin&&(currentUser.username||currentUser.id)===owner&&roseAllowedDashboardTab('admin')&&roseAllowedTab('attendance')&&date===attendanceSelectedDate&&document.getElementById('page-admin').classList.contains('admin-page-active')&&document.getElementById('admin-attendance').style.display!=='none';
+  const dateEl=document.getElementById('att-date');
+  if(dateEl)dateEl.textContent=new Date(date+'T12:00:00').toLocaleDateString('en-US',{timeZone:'America/Guyana',weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  allAttRecords=[];
+  const body=document.getElementById('att-tbody');
+  if(body)body.innerHTML='<tr><td colspan="8" style="text-align:center;padding:16px;color:var(--muted)">Loading live attendance…</td></tr>';
+  const fail=e=>{if(!valid())return;console.error('Attendance load error:',e);if(body)body.innerHTML='<tr><td colspan="8" style="text-align:center;padding:16px;color:var(--red)">Could not load attendance. Refresh or reopen the tab.</td></tr>';};
   try{
-    await ensureFirebaseAuth();
-    const snap = await db.collection('attendance').where('date','==',attendanceSelectedDate).get();
-    allAttRecords=[];
-    snap.forEach(doc=>allAttRecords.push({...doc.data(), _docId:doc.id}));
-    renderAttTable();
-  }catch(e){
-    console.error('Attendance load error:',e);
-    renderAttTable();
-  }
+    if(!rosterLoaded)await loadRoster();
+    await ensureFirebaseAuth();if(!valid())return;
+    _dailyAttendanceListener=db.collection('attendance').where('date','==',date).onSnapshot({includeMetadataChanges:true},snap=>{
+      if(!valid()){if(epoch===_dailyAttendanceEpoch)stopDailyAttendanceWatch();return;}
+      allAttRecords=[];snap.forEach(doc=>allAttRecords.push({...doc.data(),_docId:doc.id}));renderAttTable();
+    },fail);
+  }catch(e){fail(e);}
 }
 
 function changeAttendanceDate(){
@@ -10337,7 +10374,7 @@ function renderAttTable(){
              || attByName[String(agent.name||'').toLowerCase().trim()]
              || null;
     return {
-      id:String(agent.userId||''), name:agent.name, team:agent.team, shift:agent.shift,
+      id:String(agent.userId||''), name:agent.name, team:agent.team, shift:(rec?.weekendAttendanceLinked&&rec.shift)||agent.shift,
       status:rec ? normalizeStatus(rec.status) : '', loginTime:rec ? rec.loginTime : null,
       hasRecord:!!rec
     };
@@ -16598,6 +16635,7 @@ const WS_TEAMS=['BB','PR'], WS_DAYS=['SAT','SUN'], WS_KINDS=['normal','pinch'], 
 let wsMonth='',wsDocs=new Map(),wsDefaults={},wsUnsub=null,wsDefaultsUnsub=null,wsGeneration=0;
 let wsDataReady=false,wsDefaultsReady=false,wsDataCached=false,wsDefaultsCached=false,wsError='',wsDefaultsError='',wsBusy=false,wsDefaultsDirty=false,wsDefaultsBaseline={};
 let wsEditor=null,wsSelected=new Map(),wsSessionKey='';
+let wsGmailContext=null,wsGmailShownPermission=false;
 const wsEl=id=>document.getElementById(id);
 const wsEsc=v=>roseEscape(v);
 function wsCan(){return !!(currentUser?.isAdmin&&roseAllowedDashboardTab('admin')&&roseAllowedTab('weekend'));}
@@ -16757,6 +16795,7 @@ async function wsRefreshFirebaseToken(){
  return user;
 }
 function wsStop(clear=false){
+ wsGmailClose();wsGmailShownPermission=false;
  wsGeneration++;
  if(wsUnsub)wsUnsub();if(wsDefaultsUnsub)wsDefaultsUnsub();
  wsUnsub=wsDefaultsUnsub=null;
@@ -16766,13 +16805,17 @@ function wsStop(clear=false){
  wsPlanClose(true);
  wsCloseDialog(true);
  wsExpandedWeekends.clear();
- wsPhStop(clear);wsOpsStop();wsRotationReset(clear);
+ wsPhStop(clear);wsOpsStop();wsRotationReset(clear);wsAttStop();
  wsAgentBackfillBusy=false;wsAgentBackfillStatus("Agent boards: waiting for the monthly schedule.");
  if(clear){wsExpandedTeams.clear();wsMonth='';wsSessionKey='';wsEl('ws-month').value='';wsEl('ws-team-filter').value='ALL';wsEl('ws-day-filter').value='ALL';wsEl('ws-defaults').open=false;wsEl('ws-export-team').value='ALL';wsEl('ws-export-period').dataset.month='';wsEl('ws-export-period').value='ALL';}
  wsEl('ws-lists').innerHTML='';wsEl('ws-default-status').textContent='';
  for(const day of WS_DAYS){wsShowDayCounts('ws',day,{normal:0,pinch:0},false);wsEl('ws-'+day.toLowerCase()+'-unique').textContent='';}
 }
-function wsCheckAccess(){if(!wsVisible()&&(wsUnsub||wsDefaultsUnsub||wsEditor||wsPlan))wsStop();}
+function wsCheckAccess(){
+ wsGmailGuard();
+ if(!wsVisible()&&(wsUnsub||wsDefaultsUnsub||wsEditor||wsPlan))wsStop();
+ else if(wsVisible()&&wsGmailShownPermission!==wsGmailCanView())wsRender();
+}
 // Open the planning month that contains the next upcoming weekend work date,
  // not necessarily the calendar month containing today. Preserve a manual choice.
 function wsDefaultPlanningMonth(today=getTodayGY()){
@@ -16847,7 +16890,7 @@ async function wsConnect(month){
      if(!validDates.has(data.date)||!WS_TEAMS.includes(data.team)||doc.id!==wsKey(data.date,data.team))return;
      fresh.set(doc.id,{normal:wsRows(data,'normal'),pinch:wsRows(data,'pinch')});
     });
-    wsDocs=fresh;wsDataReady=true;wsDataCached=snap.metadata.fromCache;wsError='';wsSyncStatus();wsRender();wsPlanWatchRemote();
+    wsDocs=fresh;wsDataReady=true;wsDataCached=snap.metadata.fromCache;wsError='';wsSyncStatus();wsRender();wsPlanWatchRemote();wsAttQueueSync();
     if(wsEditor){wsRenderPicker();wsUpdateFormState();}
    },err=>listenerFailed('schedule',err,subscribeSchedule));
   }catch(err){listenerFailed('schedule',err,subscribeSchedule);}
@@ -16863,14 +16906,14 @@ async function wsConnect(month){
     wsDefaults=next;wsDefaultsReady=true;wsDefaultsCached=snap.metadata.fromCache;wsDefaultsError='';
     if(!wsDefaultsDirty)wsRenderDefaults();
     else if(changed)wsEl('ws-default-status').textContent='Defaults changed in another session. Saving checks for conflicting edits.';
-    wsSyncStatus();wsRender();wsUpdateFormState();
+    wsSyncStatus();wsRender();wsUpdateFormState();wsAttQueueSync();
    },err=>listenerFailed('defaults',err,subscribeDefaults));
   }catch(err){listenerFailed('defaults',err,subscribeDefaults);}
  }
  try{
   await refreshOnce();
   if(!valid())return;
-  wsPhListen(gen);wsOpsStart(gen);
+  wsPhListen(gen);wsOpsStart(gen);wsAttListen(gen);
   subscribeSchedule();
   subscribeDefaults();
  }catch(e){setFailure('schedule',wsConnectionError('Firebase sign-in/token refresh',e));}
@@ -16905,20 +16948,23 @@ function wsExportSelected(){
  wsExportPdf(team,'',period==='ALL'?'':period);
 }
 function wsUpdateButtons(){
+ wsGmailGuard();
  const can=wsCanEdit();
  wsEl('ws-save-defaults').disabled=!can||!wsDefaultsDirty;
  wsEl('ws-month').disabled=wsBusy;
  wsEl('ws-default-grid').querySelectorAll('input').forEach(el=>el.disabled=!can);
  wsEl('admin-weekend').querySelectorAll('[data-ws-export]').forEach(el=>el.disabled=!wsCanExport());
  wsEl('ws-export-download').disabled=!wsCanExport();
- wsEl('ws-lists').querySelectorAll('[data-ws-action]').forEach(el=>el.disabled=!can||((['add','edit','replace','bulk'].includes(el.dataset.wsAction))&&!rosterLoaded));
- wsEl('ws-lists').querySelectorAll('[data-ws-attendance]').forEach(el=>el.disabled=!can);wsTargetButtons();
+ wsEl('ws-lists').querySelectorAll('[data-ws-action]').forEach(el=>el.disabled=el.dataset.wsAction==='gmail'?!wsGmailReady():!can||((['add','edit','replace','bulk'].includes(el.dataset.wsAction))&&!rosterLoaded));
+ wsEl('ws-lists').querySelectorAll('[data-ws-attendance]').forEach(el=>el.disabled=!can||(el.dataset.kind==='normal'&&!wsAttSourceReady()));wsTargetButtons();
  wsPlanUpdateButtons();
  wsAgentBackfillUpdateButton();
  wsPhUpdateButtons();wsBulkUpdateButtons();wsRotationUpdateButtons();
 }
 function wsRender(){
+ wsGmailGuard();
  if(!wsVisible())return;
+ wsGmailShownPermission=wsGmailCanView();
  wsRenderExportOptions();wsOpsRender();wsRotationRender();
  const root=wsEl('ws-lists'),records=wsRecords(),totals=wsCountsByDay(records);
  for(const day of WS_DAYS){
@@ -16945,12 +16991,111 @@ function wsRender(){
 function wsAction(action,date,team,kind,label,rowId=''){
  return '<button type="button" class="ws-btn '+(action==='remove'?'danger':(action==='bulk'||action==='add'&&kind!=='pinch')?'primary':'')+'" data-ws-action="'+action+'" data-date="'+date+'" data-team="'+team+'" data-kind="'+kind+'" data-row="'+wsEsc(rowId)+'">'+label+'</button>';
 }
+// Read existing Logixx Gmail credentials only on an explicit administrator click.
+// No credentials are included in schedule records, agent projections, reports or PDFs.
+// Firestore must independently enforce credential access: these UI/session checks
+// are not a substitute for administrator-only Firestore security rules.
+function wsGmailCanView(){
+ return !!(wsVisible()&&currentUser?.authSource==='firebase'&&roseAllowedTab('profiles'));
+}
+function wsGmailReady(){return wsGmailCanView()&&wsDataReady&&!wsDataCached&&!wsError;}
+function wsGmailRow(date,team,rowId){
+ if(!WS_TEAMS.includes(team)||!wsDates(wsMonth).includes(date))return null;
+ return wsDoc(date,team).pinch.find(r=>r.rowId===rowId&&r.agentId)||null;
+}
+function wsGmailAction(date,team,row){
+ return row.agentId&&wsGmailCanView()?wsAction('gmail',date,team,'pinch','Gmail login',row.rowId).replace('class="ws-btn ','title="View the assigned BDS rep’s saved Gmail login" class="ws-btn ws-gmail-action '):'';
+}
+function wsGmailValid(ctx){
+ if(!ctx||wsGmailContext!==ctx||!wsEl('ws-gmail-dialog').open||!wsGmailReady()||ctx.generation!==wsGeneration||ctx.username!==currentUser?.username||ctx.sessionVersion!==(Number(currentUser?.sessionVersion)||0))return false;
+ const row=wsGmailRow(ctx.date,ctx.team,ctx.rowId);
+ return !!(row&&String(row.agentId)===ctx.agentId&&row.pinchName===ctx.pinchName);
+}
+function wsGmailStatus(message,state=''){
+ const el=wsEl('ws-gmail-status');el.textContent=message;el.dataset.state=state;
+}
+function wsGmailClearFields(){
+ wsEl('ws-gmail-email').value='';
+ const password=wsEl('ws-gmail-password');
+ password.value='';password.type='password';password.placeholder='';
+ const toggle=wsEl('ws-gmail-show');
+ toggle.disabled=true;toggle.textContent='Show';toggle.setAttribute('aria-pressed','false');
+}
+function wsGmailClose(){
+ wsGmailContext=null;
+ wsGmailClearFields();wsGmailStatus('');
+ wsEl('ws-gmail-context').textContent='';wsEl('ws-gmail-rep').textContent='';
+ const dialog=wsEl('ws-gmail-dialog');if(dialog.open)dialog.close();
+}
+function wsGmailGuard(){if(wsGmailContext&&!wsGmailValid(wsGmailContext))wsGmailClose();}
+async function wsGmailRead(ctx){
+ await ensureFirebaseAuth();
+ if(!wsGmailValid(ctx))throw Error('Access changed.');
+ const account=await db.collection('admin_accounts').doc(ctx.username).get({source:'server'}),a=account.data()||{};
+ if(!account.exists||account.metadata?.fromCache||account.metadata?.hasPendingWrites||a.active===false||!['admin','superadmin'].includes(String(a.role||'').toLowerCase())||(Number(a.sessionVersion)||0)!==ctx.sessionVersion)throw Error('Administrator verification failed.');
+ if(ctx.username!=='rose'&&((Array.isArray(a.dashboardTabPermissions)&&!a.dashboardTabPermissions.includes('admin'))||(Array.isArray(a.adminTabPermissions)&&!a.adminTabPermissions.includes('profiles'))))throw Error('Agent Profiles access required.');
+ if(!wsGmailValid(ctx))throw Error('Access changed.');
+ const snap=await db.collection('agent_logixx_credentials').doc(ctx.agentId).get({source:'server'});
+ if(!wsGmailValid(ctx)||snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error('Live credential access unavailable.');
+ return snap.exists?snap.data()||{}:null;
+}
+function wsGmailDisplay(doc,reveal=false){
+ wsGmailClearFields();
+ if(!doc||(!doc.email&&!doc.password)){
+  wsGmailStatus('No Gmail login is saved for this BDS rep. Add it in Agent Profiles.');return;
+ }
+ wsEl('ws-gmail-email').value=typeof doc.email==='string'?doc.email:'';
+ const password=wsEl('ws-gmail-password'),toggle=wsEl('ws-gmail-show');
+ const hasPassword=typeof doc.password==='string'&&doc.password.length>0;
+ if(hasPassword){
+  password.placeholder='••••••••';toggle.disabled=false;
+  if(reveal){password.type='text';password.value=doc.password;toggle.textContent='Hide';toggle.setAttribute('aria-pressed','true');}
+ }else password.placeholder='No saved password';
+ wsGmailStatus('Read-only · saved in Agent Profiles.','ok');
+}
+async function wsGmailOpen(date,team,rowId){
+ if(!wsGmailReady())return;
+ const row=wsGmailRow(date,team,rowId);if(!row)return;
+ wsGmailClose();
+ const ctx={date,team,rowId,agentId:String(row.agentId),pinchName:row.pinchName,generation:wsGeneration,username:currentUser.username,sessionVersion:Number(currentUser.sessionVersion)||0};
+ wsGmailContext=ctx;
+ wsEl('ws-gmail-context').textContent=wsDateLabel(date)+' · '+wsTeamLabel(team)+' · '+row.pinchName;
+ wsEl('ws-gmail-rep').textContent=(row.agentName||'BDS rep')+' · ID '+ctx.agentId;
+ wsGmailStatus('Loading saved Gmail login from Firebase…');
+ wsEl('ws-gmail-dialog').showModal();
+ try{
+  const doc=await wsGmailRead(ctx);
+  if(wsGmailValid(ctx))wsGmailDisplay(doc);else wsGmailGuard();
+ }catch{
+  if(wsGmailContext!==ctx)return;
+  if(!wsGmailValid(ctx)){wsGmailClose();return;}
+  wsGmailClearFields();wsGmailStatus('Unable to verify access or load the saved Gmail login. Check Firebase permissions and try again.','error');
+ }
+}
+async function wsGmailToggle(){
+ const ctx=wsGmailContext,toggle=wsEl('ws-gmail-show'),password=wsEl('ws-gmail-password');
+ if(!wsGmailValid(ctx)){wsGmailClose();return;}
+ if(toggle.disabled)return;
+ if(password.type==='text'){
+  password.value='';password.type='password';password.placeholder='••••••••';toggle.textContent='Show';toggle.setAttribute('aria-pressed','false');return;
+ }
+ toggle.disabled=true;wsGmailStatus('Verifying access…');
+ try{
+  const doc=await wsGmailRead(ctx);
+  if(wsGmailValid(ctx))wsGmailDisplay(doc,true);else wsGmailGuard();
+ }catch{
+  if(wsGmailContext!==ctx)return;
+  if(!wsGmailValid(ctx)){wsGmailClose();return;}
+  wsGmailClearFields();wsGmailStatus('Unable to verify access or load the password. Close and try again.','error');
+ }
+}
+
 function wsTeamMarkup(date,team){
  const data=wsDoc(date,team),c=wsCounts([data]),collapsed=wsTeamIsCollapsed(date,team),bodyId=wsTeamBodyId(date,team);
  return '<section class="ws-team"><button class="ws-team-toggle" id="'+wsTeamToggleId(date,team)+'" type="button" data-ws-team-toggle="'+team+'" data-date="'+date+'" aria-expanded="'+String(!collapsed)+'" aria-controls="'+bodyId+'"><span class="ws-team-title"><span class="ws-team-chevron" aria-hidden="true"></span>'+wsTeamLabel(team)+'</span><small>'+(c.normal+c.pinch)+' total · '+c.normal+' regular · '+c.pinch+' pinch</small>'+wsTeamCoverage(date,team)+'</button><div class="ws-team-body" id="'+bodyId+'"'+(collapsed?' hidden':'')+'>'+WS_KINDS.map(kind=>{
   const pinch=kind==='pinch',rows=data[kind];
   return '<div class="ws-table-head"><h5>'+(pinch?'Pinch hitters':'Regular BDS agents')+' ('+rows.filter(wsWorking).length+(rows.some(r=>!wsWorking(r))?' active / '+rows.length+' records':'')+')</h5>'+(pinch?'<div class="ws-bulk-actions">'+wsAction('add',date,team,kind,'+ Add one')+wsAction('bulk',date,team,kind,'+ Select pinch hitters')+'</div>':wsAction('add',date,team,kind,'+ Agents'))+'</div><div class="ws-table-wrap"><table class="ws-table ws-roster-table"><thead><tr><th>Agent ID</th><th>Agent name</th><th>'+(pinch?'Pinch hitter':'Campaign')+'</th><th>Schedule</th><th>Attendance</th><th>Confirmation</th><th>Actions</th></tr></thead><tbody>'+
-  (rows.length?rows.map(r=>'<tr class="'+(!wsWorking(r)?'ws-row-inactive':'')+'"><td>'+wsEsc(r.agentId||'—')+'</td><td class="ws-name-cell">'+wsEsc(r.agentName||'Unassigned')+'</td><td>'+wsEsc(pinch?r.pinchName:r.campaign)+'</td><td class="ws-time">'+wsEsc(wsTimeLabel(r.time))+'</td><td>'+wsAttendanceSelect(r,date,team,kind)+'</td><td>'+(pinch?'—':wsAckBadge(r,date,team))+'</td><td><div class="ws-row-actions">'+wsAction('edit',date,team,kind,'Edit',r.rowId)+wsAction('replace',date,team,kind,'Replace',r.rowId)+wsAction('remove',date,team,kind,'Remove',r.rowId)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="ws-empty">No '+(pinch?'pinch hitters':'agents')+' scheduled.</td></tr>')+'</tbody></table></div>';
+  (rows.length?rows.map(r=>'<tr class="'+(!wsWorking(r)?'ws-row-inactive':'')+'"><td>'+wsEsc(r.agentId||'—')+'</td><td class="ws-name-cell">'+wsEsc(r.agentName||'Unassigned')+'</td><td>'+wsEsc(pinch?r.pinchName:r.campaign)+'</td><td class="ws-time">'+wsEsc(wsTimeLabel(r.time))+'</td><td>'+wsAttendanceSelect(r,date,team,kind)+'</td><td>'+(pinch?'—':wsAckBadge(r,date,team))+'</td><td><div class="ws-row-actions">'+(pinch?wsGmailAction(date,team,r):'')+wsAction('edit',date,team,kind,'Edit',r.rowId)+wsAction('replace',date,team,kind,'Replace',r.rowId)+wsAction('remove',date,team,kind,'Remove',r.rowId)+'</div></td></tr>').join(''):'<tr><td colspan="7" class="ws-empty">No '+(pinch?'pinch hitters':'agents')+' scheduled.</td></tr>')+'</tbody></table></div>';
  }).join('')+'</div></section>';
 }
 async function wsVerifyAdmin(tx,user,gen){
@@ -16960,7 +17105,7 @@ async function wsVerifyAdmin(tx,user,gen){
  if(user.username!=='rose'&&Array.isArray(a.dashboardTabPermissions)&&!a.dashboardTabPermissions.includes('admin'))throw Error('Admin Panel access is required.');
  if(!wsCan()||gen!==wsGeneration||currentUser?.username!==user.username)throw Error('Administrator session or schedule changed. Try again.');
 }
-function wsSetBusy(b){wsBusy=b;wsSyncStatus();wsUpdateButtons();wsUpdateFormState();}
+function wsSetBusy(b){wsBusy=b;wsSyncStatus();wsUpdateButtons();wsUpdateFormState();if(!b)wsAttQueueSync();}
 async function wsSaveDefaults(){
  if(!wsCanEdit()||!wsDefaultsDirty)return;
  const edits={};for(const el of wsEl('ws-default-grid').querySelectorAll('input')){
@@ -17071,7 +17216,7 @@ function wsUpdateFormState(){
 function wsFormError(msg){const el=wsEl('ws-form-status');el.hidden=false;el.dataset.state='error';el.textContent=msg;}
 function wsNewId(){return db.collection('weekend_schedules').doc().id;}
 function wsSameRow(a,b){return !!a&&!!b&&JSON.stringify(a)===JSON.stringify(b);}
-async function wsMutate(editor,makeChange){
+async function wsMutate(editor,makeChange,linkedAttendance=null){
  if(!wsCanEdit()||!wsDates(wsMonth).includes(editor.date)||!WS_TEAMS.includes(editor.team)||!WS_KINDS.includes(editor.kind))throw Error('Connect to Firebase and reopen this schedule.');
  const gen=wsGeneration,user={...currentUser};wsSetBusy(true);
  try{
@@ -17083,8 +17228,17 @@ async function wsMutate(editor,makeChange){
    makeChange(lists);
    const month=editor.date.slice(0,7),changes=[{key:wsKey(editor.date,editor.team),prior,doc:{date:editor.date,team:editor.team,...lists}}];
    await wsValidateIdTransaction(tx,changes);
+   let normalWrite=null;
+   if(linkedAttendance&&editor.kind==='normal'){
+    const row=lists.normal.find(r=>r.rowId===linkedAttendance.rowId);
+    if(!row?.agentId)throw Error('This regular assignment has no BDS ID.');
+    const attRef=wsAttRef(row.agentId,editor.date);
+    await tx.get(attRef);
+    normalWrite={ref:attRef,data:wsAttPayload(row,editor.date,editor.team,linkedAttendance.status,user)};
+   }
    const projections=await wsAgentPrepareChange(tx,month,changes);
    if(gen!==wsGeneration||!wsCan())throw Error('Schedule changed. Try again.');
+   if(normalWrite)tx.set(normalWrite.ref,normalWrite.data,{merge:true});
    tx.set(ref,{month,date:editor.date,team:editor.team,normal:lists.normal,pinch:lists.pinch,updatedBy:user.username,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
    wsAgentProjectionWrite(tx,projections);wsAuditWrite(tx,month,changes,user);
   });
@@ -17134,6 +17288,8 @@ async function wsRemove(date,team,kind,rowId){
 wsEl('admin-weekend').addEventListener('change',e=>{const t=e.target;if(t.dataset.wsAttendance)wsSetAttendance(t.dataset.date,t.dataset.team,t.dataset.kind,t.dataset.wsAttendance,t.value);});
 wsEl('ws-agent-options').addEventListener('change',e=>{if(e.target.matches('input[data-agent-id]'))wsPickAgent(e.target);});
 wsEl('ws-dialog').addEventListener('cancel',e=>{e.preventDefault();wsCloseDialog();});
+wsEl('ws-gmail-dialog').addEventListener('cancel',e=>{e.preventDefault();wsGmailClose();});
+wsEl('ws-gmail-dialog').addEventListener('close',()=>{if(!wsEl('ws-gmail-dialog').open)wsGmailClose();});
 wsEl('admin-weekend').addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn||btn.disabled||!wsCan())return;
  if(btn.dataset.wsToggle){wsToggleWeekend(btn.dataset.wsToggle);return;}
@@ -17141,6 +17297,7 @@ wsEl('admin-weekend').addEventListener('click',e=>{
  if(btn.dataset.wsWeekTeam){wsToggleWeekendTeam(btn.dataset.wsWeekKey,btn.dataset.wsWeekTeam);return;}
  if(btn.dataset.wsExport){wsExportPdf(btn.dataset.wsExport,btn.dataset.wsDate||'',btn.dataset.wsWeekend||'');return;}
  const {wsAction:action,date,team,kind,row}=btn.dataset;if(!action)return;
+ if(action==='gmail'&&kind==='pinch'){void wsGmailOpen(date,team,row);return;}
  if(action==='ack'&&kind==='normal')wsAdminAcknowledge(date,team,row);else if(action==='remove')wsRemove(date,team,kind,row);else if(action==='replace')wsOpenReplace(date,team,kind,row);else if(action==='bulk')wsBulkOpen(date,team);else wsOpenEditor(date,team,kind,row||'');
 });
 
@@ -17748,6 +17905,7 @@ function wsPhSyncStatus(){
 function wsPhSwitchView(view,force=false){
  const views={schedule:'ws-schedule-view',directory:'ws-ph-directory-view',operations:'ws-operations-view',rotation:'ws-rotation-view',audit:'ws-audit-view'};
  if(!Object.hasOwn(views,view)||(!force&&!wsVisible()))return;
+ if(view!=='schedule')wsGmailClose();
  wsPhView=view;
  for(const key of Object.keys(views)){
   const selected=key===view,tab=wsEl('ws-ph-tab-'+key),panel=wsEl(views[key]);
@@ -18029,10 +18187,10 @@ function wsPlanAttendance(row,date,team,kind){
 }
 function wsAttendanceSelect(row,date,team,kind){
  const value=wsAttendance(row);
- return '<select class="ws-attendance-control" aria-label="Attendance for '+wsEsc(kind==='pinch'?row.pinchName:row.agentName)+'" data-ws-attendance="'+wsEsc(row.rowId)+'" data-date="'+date+'" data-team="'+team+'" data-kind="'+kind+'" data-state="'+value+'" '+(!wsCanEdit()?'disabled':'')+'>'+WS_ATTENDANCE.map(v=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+WS_ATTENDANCE_LABEL[v]+'</option>').join('')+'</select>';
+ return '<select class="ws-attendance-control" aria-label="Attendance for '+wsEsc(kind==='pinch'?row.pinchName:row.agentName)+'" data-ws-attendance="'+wsEsc(row.rowId)+'" data-date="'+date+'" data-team="'+team+'" data-kind="'+kind+'" data-state="'+value+'" '+((!wsCanEdit()||kind==='normal'&&!wsAttSourceReady())?'disabled':'')+'>'+WS_ATTENDANCE.map(v=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+WS_ATTENDANCE_LABEL[v]+'</option>').join('')+'</select>';
 }
 async function wsSetAttendance(date,team,kind,rowId,status){
- if(!wsCanEdit()||!WS_ATTENDANCE.includes(status)||!WS_KINDS.includes(kind))return;
+ if(!wsCanEdit()||!WS_ATTENDANCE.includes(status)||!WS_KINDS.includes(kind)||kind==='normal'&&!wsAttCanMark())return;
  const original=wsDoc(date,team)[kind].find(r=>r.rowId===rowId);
  if(!original||wsAttendance(original)===status)return;
  try{
@@ -18040,8 +18198,8 @@ async function wsSetAttendance(date,team,kind,rowId,status){
    const r=lists[kind].find(r=>r.rowId===rowId);
    if(!wsSameRow(r,original))throw Error('This worker was updated by another administrator. Refresh and try again.');
    r.attendance=status;
-  });
-  wsSetStatus('Attendance saved and shared with all administrators.','ok');
+  },kind==='normal'?{rowId,status}:null);
+  wsSetStatus(kind==='normal'?'Attendance saved to Weekend Schedule and regular Attendance.':'Pinch hitter attendance saved separately.','ok');
  }catch(e){wsSetStatus('Attendance not saved: '+wsErrorText(e),'error');wsRender();}
 }
 function wsRenderReplacementKind(){
@@ -18607,6 +18765,164 @@ function wsRotationRender(){
 function wsRotationPickerNote(p){
  if(!p)return '';
  return '<small class="ws-rotation-picker-note '+(p.gap?'is-short':p.state==='met'?'is-met':'')+'">'+p.assigned+' Saturday'+(p.assigned===1?'':'s')+' scheduled · '+p.worked+' worked'+(p.gap?' · '+p.gap+' more needed':p.state==='met'?' · target met':' · on track')+'</small>';
+}
+
+// Regular attendance bridge. The existing attendance collection is the shared
+// authority; regular weekend rows mirror it for coverage, audit and rotation.
+// Pinch hitter rows and their borrowed IDs are never used to infer attendance.
+let wsAttUnsub=null,wsAttReady=false,wsAttCached=false,wsAttError='',wsAttSyncError='',wsAttDocs=new Map();
+let wsAttRunning=false,wsAttQueued=false,wsAttKick=false;
+const WS_ATT_TO_NORMAL={scheduled:'',present:'P',late:'L',absent:'A',cancelled:'OFF'};
+function wsAttNormalCode(value){
+ const s=String(value??'').trim().toLowerCase();
+ return ({'':'',p:'P',present:'P',l:'L',late:'L',a:'A',absent:'A',s:'S',sick:'S',v:'V',vacation:'V',po:'PO','personal out':'PO',off:'OFF','day off':'OFF',h:'H',holiday:'H'})[s]??null;
+}
+function wsAttMapped(data){
+ if(!data||!Object.hasOwn(data,'status'))return null;
+ const c=wsAttNormalCode(data.status);
+ return ({'':'scheduled',P:'present',L:'late',A:'absent',S:'absent',PO:'absent',V:'cancelled',OFF:'cancelled',H:'cancelled'})[c]??null;
+}
+function wsAttKey(id,date){return String(id).trim()+'_'+date;}
+function wsAttRef(id,date){return db.collection('attendance').doc(wsAttKey(id,date));}
+function wsAttSourceReady(){return wsAttReady&&!wsAttCached&&!wsAttError;}
+function wsAttCanMark(){return wsCanEdit()&&wsAttSourceReady();}
+function wsAttStatus(){
+ const el=wsEl('ws-att-link-status');if(!el)return;
+ const failed=wsAttError||wsAttSyncError;
+ el.dataset.state=failed||wsAttCached?'error':wsAttSourceReady()&&!wsAttRunning?'ok':'';
+ el.textContent=failed?'Regular attendance link: '+failed+' — Refresh to retry. Pinch hitter attendance remains separate.':wsAttCached?'Regular attendance link offline. Regular attendance changes are paused.':!wsAttReady?'Connecting to regular attendance…':wsAttRunning?'Syncing regular attendance with weekend schedules…':'Regular attendance connected · Present, Late, Absent and non-working statuses sync with the normal attendance record. Pinch hitters remain separate.';
+}
+function wsAttStop(){
+ if(wsAttUnsub){try{wsAttUnsub();}catch(e){}}wsAttUnsub=null;
+ wsAttReady=wsAttCached=wsAttRunning=wsAttQueued=wsAttKick=false;wsAttError=wsAttSyncError='';wsAttDocs.clear();wsAttStatus();
+}
+function wsAttListen(gen){
+ if(gen!==wsGeneration||!wsVisible())return;
+ const month=wsMonth,dates=new Set(wsDates(month)),valid=()=>gen===wsGeneration&&wsVisible()&&month===wsMonth;
+ const fail=e=>{if(valid()){wsAttReady=false;wsAttError=wsConnectionError('Normal attendance',e);wsAttStatus();wsRender();}};
+ try{
+  wsAttUnsub=db.collection('attendance').where('date','in',[...dates]).onSnapshot({includeMetadataChanges:true},snap=>{
+   if(!valid())return;
+   const next=new Map();
+   snap.forEach(doc=>{
+    const d=doc.data()||{},date=String(d.date||''),suffix='_'+date;
+    if(!dates.has(date)||!doc.id.endsWith(suffix))return;
+    const id=doc.id.slice(0,-suffix.length);
+    if(id&&(!d.id||String(d.id).trim()===id))next.set(doc.id,d);
+   });
+   wsAttDocs=next;wsAttReady=true;wsAttCached=!!snap.metadata?.fromCache||!!snap.metadata?.hasPendingWrites;wsAttError='';
+   wsAttStatus();wsAttQueueSync();wsUpdateButtons();
+  },fail);
+ }catch(e){fail(e);}
+}
+// At most one unambiguous regular assignment may use an attendance record.
+// An ID currently lent to a pinch hitter is explicitly excluded from automatic
+// linking, even if an old cancelled/absent regular row also exists.
+function wsAttEligible(records){
+ const uses=new Map(),borrowed=new Set();
+ for(const r of records){
+  for(const p of r.pinch||[])if(p.agentId&&wsWorking(p))borrowed.add(String(p.agentId).trim());
+  for(const row of r.normal||[]){
+   const id=String(row.agentId||'').trim();if(!id)continue;
+   if(!uses.has(id))uses.set(id,[]);uses.get(id).push({record:r,row,id});
+  }
+ }
+ const eligible=[];
+ for(const [id,items] of uses){
+  if(borrowed.has(id))continue;
+  const active=items.filter(x=>wsWorking(x.row));
+  if(active.length===1)eligible.push(active[0]);
+  else if(items.length===1)eligible.push(items[0]);
+ }
+ return eligible;
+}
+function wsAttDecision(row,data){
+ const old=wsAttendance(row),mapped=wsAttMapped(data);
+ if(mapped!==null){
+  // Do not revive a cancelled assignment because of an unrelated website login.
+  if(old==='cancelled'&&['present','late'].includes(mapped)&&String(data.source||'').startsWith('website'))return null;
+  return old===mapped?null:{kind:'schedule',status:mapped};
+ }
+ // Only migrate explicitly marked legacy weekend records where a status does
+ // not already exist. Never replace an unknown or manually cleared normal code.
+ if((!data||!Object.hasOwn(data,'status'))&&old!=='scheduled')return {kind:'normal',status:old};
+ return null;
+}
+function wsAttPayload(row,date,team,status,user,source='weekend-admin'){
+ const id=String(row.agentId).trim(),code=WS_ATT_TO_NORMAL[status],a=ROSTER?.[id]||{},now=firebase.firestore.FieldValue.serverTimestamp();
+ return {id,userId:id,name:row.agentName||a.name||id,team:WS_TEAMS.includes(normalizeTeam(a.team))?normalizeTeam(a.team):team,
+  date,status:code,statusLabel:({'':'Not In',P:'Present',L:'Late',A:'Absent',OFF:'Day Off'})[code],shift:wsValidTime(row.time)?wsTimeLabel(row.time):a.shift||'',
+  source,manualAttendance:status!=='scheduled',markedBy:user.name||user.username||'Administrator',markedById:String(user.id||user.username||''),markedAt:now,updatedAt:now,weekendAttendanceLinked:true};
+}
+function wsAttCandidates(){
+ const result=new Map();
+ for(const date of wsDates(wsMonth)){
+  const records=WS_TEAMS.map(team=>({date,team,...wsDoc(date,team)}));
+  const ids=wsAttEligible(records).filter(x=>wsAttDecision(x.row,wsAttDocs.get(wsAttKey(x.id,date)))).map(x=>x.id);
+  if(ids.length)result.set(date,ids);
+ }
+ return result;
+}
+function wsAttQueueSync(){
+ wsAttQueued=true;
+ if(wsAttKick||wsAttRunning||!wsVisible()||!wsOnline()||!wsAttSourceReady()||wsBusy||wsAttSyncError)return;
+ const gen=wsGeneration;wsAttKick=true;
+ queueMicrotask(()=>{if(gen!==wsGeneration)return;wsAttKick=false;void wsAttDrain(gen);});
+}
+async function wsAttDrain(gen){
+ if(gen!==wsGeneration||wsAttRunning||wsBusy||!wsVisible()||!wsOnline()||!wsAttSourceReady()||wsAttSyncError)return;
+ wsAttQueued=false;
+ const candidates=wsAttCandidates();if(!candidates.size){wsAttStatus();return;}
+ const user={...currentUser},month=wsMonth;wsAttRunning=true;wsAttStatus();
+ try{
+  for(const [date,ids] of candidates){
+   if(gen!==wsGeneration||!wsVisible()||month!==wsMonth)return;
+   if(wsBusy||!wsAttSourceReady()||!wsOnline()){wsAttQueued=true;break;}
+   await wsAttReconcileDate(gen,user,date,ids);
+  }
+ }catch(e){if(gen===wsGeneration)wsAttSyncError='Could not synchronize attendance: '+wsErrorText(e);}
+ finally{
+  if(gen===wsGeneration){wsAttRunning=false;wsAttStatus();wsUpdateButtons();if(wsAttQueued&&!wsAttSyncError)wsAttQueueSync();}
+ }
+}
+async function wsAttReconcileDate(gen,user,date,ids){
+ const month=date.slice(0,7),requested=new Set(ids);
+ await db.runTransaction(async tx=>{
+  await wsVerifyAdmin(tx,user,gen);
+  const refs=WS_TEAMS.map(team=>db.collection('weekend_schedules').doc(wsKey(date,team)));
+  const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
+  const records=WS_TEAMS.map((team,i)=>({date,team,normal:wsRows(snapshots[i].data()||{},'normal'),pinch:wsRows(snapshots[i].data()||{},'pinch')}));
+  const before=records.map(r=>({normal:r.normal.map(x=>({...x})),pinch:r.pinch.map(x=>({...x}))}));
+  const eligible=wsAttEligible(records).filter(x=>requested.has(x.id));
+  const normalRefs=eligible.map(x=>wsAttRef(x.id,date)),normalSnaps=await Promise.all(normalRefs.map(ref=>tx.get(ref)));
+  const writes=[];
+  eligible.forEach((x,i)=>{
+   const data=normalSnaps[i].exists?normalSnaps[i].data()||{}:null,decision=wsAttDecision(x.row,data);
+   if(!decision)return;
+   if(decision.kind==='schedule')x.row.attendance=decision.status;
+   else writes.push({ref:normalRefs[i],data:wsAttPayload(x.row,date,x.record.team,decision.status,{username:'attendance-sync',name:'Weekend attendance migration'},'weekend-attendance-migration')});
+  });
+  const changes=records.flatMap((doc,i)=>wsPlanEqualLists(before[i],doc)?[]:[{key:wsKey(date,doc.team),prior:before[i],doc}]);
+  if(!changes.length&&!writes.length)return;
+  await wsValidateIdTransaction(tx,changes);
+  const projections=await wsAgentPrepareChange(tx,month,changes);
+  if(gen!==wsGeneration||month!==wsMonth||!wsVisible())throw Error('Schedule changed. Refresh and try again.');
+  for(const w of writes)tx.set(w.ref,w.data,{merge:true});
+  for(const c of changes)tx.set(db.collection('weekend_schedules').doc(c.key),{month,date,team:c.doc.team,normal:c.doc.normal,pinch:c.doc.pinch,updatedBy:user.username,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  wsAgentProjectionWrite(tx,projections);
+  wsAuditWrite(tx,month,changes,{username:'attendance-sync',name:'Regular attendance sync'});
+ });
+}
+// Agent clients may read only their own regular assignment projection, never
+// the admin list or a pinch hitter. Use the assigned weekend start if available.
+async function wsAttLoginStart(id,date){
+ if(!wsDates(date.slice(0,7)).includes(date))return '';
+ try{
+  const snap=await wsAgentProjectionRef(String(id),date.slice(0,7)).get({source:'server'}),d=snap.data()||{};
+  if(!snap.exists||String(d.agentId)!==String(id)||d.month!==date.slice(0,7))return '';
+  const times=[...new Set(wsAgentCommitments(d,d.month).filter(r=>r.date===date&&wsValidTime(r.time)).map(r=>r.time))];
+  return times.length===1?times[0]:'';
+ }catch(e){return '';}
 }
 </script>
 </body>
